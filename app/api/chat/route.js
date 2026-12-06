@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { searchLectureChunks } from "@/lib/database";
+import { searchLectureChunks, saveStudyHistory } from "@/lib/database";
+import { getCurrentSession } from "@/lib/auth-guard";
 import {
   getGeminiClient,
   logServerError,
@@ -15,6 +16,15 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function POST(request) {
   try {
+    const session = await getCurrentSession();
+
+    if (!session) {
+      return NextResponse.json(
+        { success: false, error: "Please sign in to use the study assistant." },
+        { status: 401 }
+      );
+    }
+
     let body;
     try {
       body = await request.json();
@@ -39,7 +49,12 @@ export async function POST(request) {
     const queryEmbedding = embeddingResponse.embeddings?.[0]?.values;
     if (!queryEmbedding || queryEmbedding.length !== 768) throw new Error("Invalid query embedding.");
 
-    const searchResults = await searchLectureChunks({ embedding: queryEmbedding, limit: 5 });
+    const searchResults = await searchLectureChunks({
+      embedding: queryEmbedding,
+      limit: 5,
+      ownerId: session.user.id,
+      isAdmin: session.user.role === "admin",
+    });
     const retrievedChunks = searchResults.map((row) => ({
       content: row.content,
       metadata: {
@@ -89,17 +104,27 @@ Provide an answer based on the lecture context.`;
       }
     }
 
+    const answer = response?.text || "";
+    const sources = retrievedChunks.map((chunk, index) => ({
+      source: `Source ${index + 1}`,
+      fileName: chunk.metadata.fileName || "Unknown document",
+      chunkIndex: chunk.metadata.chunkIndex ?? null,
+      documentId: chunk.metadata.documentId || null,
+      distance: chunk.distance,
+    }));
+
+    const savedHistory = await saveStudyHistory(session.user.id, {
+      question: question.trim(),
+      answer,
+      sources,
+    });
+
     return NextResponse.json({
       success: true,
       question: question.trim(),
-      answer: response?.text || "",
-      sources: retrievedChunks.map((chunk, index) => ({
-        source: `Source ${index + 1}`,
-        fileName: chunk.metadata.fileName || "Unknown document",
-        chunkIndex: chunk.metadata.chunkIndex ?? null,
-        documentId: chunk.metadata.documentId || null,
-        distance: chunk.distance,
-      })),
+      answer,
+      sources,
+      historyId: savedHistory.id,
     });
   } catch (error) {
     logServerError("RAG chat request failed", error);

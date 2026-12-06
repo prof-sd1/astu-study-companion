@@ -48,16 +48,18 @@ test("migration statements run in one transaction and propagate failure", async 
 });
 
 test("replacement deletes only the selected document before inserting new chunks", () => {
-  const statements = buildDocumentReplacementStatements("doc-a", [
+  const statements = buildDocumentReplacementStatements("student-a", "doc-a", [
     chunk(),
     chunk({ id: "doc-a-chunk-2", chunkIndex: 2 }),
   ]);
 
-  assert.match(statements[0].text, /^DELETE FROM lecture_chunks WHERE document_id = \$1$/);
-  assert.deepEqual(statements[0].params, ["doc-a"]);
+  assert.match(statements[0].text, /^DELETE FROM lecture_chunks WHERE owner_id = \$1 AND document_id = \$2$/);
+  assert.deepEqual(statements[0].params, ["student-a", "doc-a"]);
   assert.equal(statements.length, 3);
-  assert.equal(statements[1].params[1], "doc-a");
-  assert.equal(statements[2].params[1], "doc-a");
+  assert.equal(statements[1].params[1], "student-a");
+  assert.equal(statements[1].params[2], "doc-a");
+  assert.equal(statements[2].params[1], "student-a");
+  assert.equal(statements[2].params[2], "doc-a");
   assert.ok(!statements[0].text.includes("doc-b"));
 });
 
@@ -77,10 +79,10 @@ test("replacement propagates transaction failure without exposing a successful w
   };
 
   await assert.rejects(
-    executeDocumentReplacement(sql, "doc-a", [chunk()]),
+    executeDocumentReplacement(sql, "student-a", "doc-a", [chunk()]),
     /simulated replacement failure/
   );
   assert.match(calls[0].statement, /^DELETE FROM lecture_chunks/);
-  assert.equal(calls[0].params[0], "doc-a");
+  assert.deepEqual(calls[0].params, ["student-a", "doc-a"]);
   assert.equal(calls.length, 2);
 });

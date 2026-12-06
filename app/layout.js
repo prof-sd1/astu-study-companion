@@ -12,8 +12,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "ASTU Study Companion",
-  description: "An AI study assistant grounded in ASTU lecture materials.",
+  title: "ASTU Study Companion | AI-Powered Learning",
+  description: "Study smarter with an AI assistant grounded in your ASTU lecture materials.",
 };
 
 export default function RootLayout({ children }) {

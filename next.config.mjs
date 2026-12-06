@@ -3,6 +3,7 @@ const nextConfig = {
   serverExternalPackages: ["pdf-parse", "@napi-rs/canvas"],
 
   turbopack: {
+    root: process.cwd(),
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
