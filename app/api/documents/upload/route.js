@@ -2,10 +2,11 @@ import { getData } from "pdf-parse/worker";
 import { PDFParse } from "pdf-parse";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { insertLectureChunks } from "@/lib/database";
+import { replaceLectureChunks } from "@/lib/database";
 import { chunkText } from "@/lib/chunkText";
 import {
   MAX_EXTRACTED_TEXT_CHARS,
+  MAX_DOCUMENT_CHUNKS,
   MAX_PDF_BYTES,
   getGeminiClient,
   logServerError,
@@ -37,6 +38,7 @@ export async function POST(request) {
 
     const chunks = chunkText(result.text, 1_000, 200);
     if (!chunks.length) return NextResponse.json({ success: false, error: "No text chunks were created." }, { status: 422 });
+    if (chunks.length > MAX_DOCUMENT_CHUNKS) return NextResponse.json({ success: false, error: `This PDF contains ${chunks.length} chunks, but one upload is limited to ${MAX_DOCUMENT_CHUNKS}. Split it into smaller files.` }, { status: 413 });
 
     const requestedDocumentId = formData.get("documentId");
     if (requestedDocumentId && (typeof requestedDocumentId !== "string" || !/^[A-Za-z0-9_-]{1,120}$/.test(requestedDocumentId))) {
@@ -55,7 +57,7 @@ export async function POST(request) {
     }
 
     const fileName = sanitizeFileName(file.name);
-    await insertLectureChunks(chunks.map((chunk, index) => ({
+    await replaceLectureChunks(documentId, chunks.map((chunk, index) => ({
       id: `${documentId}-chunk-${index + 1}`,
       documentId,
       fileName,
