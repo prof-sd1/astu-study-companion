@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import chroma from "@/lib/chroma";
+import { searchLectureChunks } from "@/lib/database";
 import {
-  getCollectionName,
   getGeminiClient,
   logServerError,
   safeServerError,
@@ -19,15 +18,27 @@ export async function POST(request) {
     const question = body?.question;
     if (typeof question !== "string" || !question.trim()) return NextResponse.json({ success: false, error: "Please provide a question." }, { status: 400 });
     if (question.trim().length > MAX_QUESTION_LENGTH) return NextResponse.json({ success: false, error: `Question must be ${MAX_QUESTION_LENGTH} characters or fewer.` }, { status: 400 });
+    const documentId = body?.documentId;
+    if (documentId !== undefined && (typeof documentId !== "string" || !/^[A-Za-z0-9_-]{1,120}$/.test(documentId))) return NextResponse.json({ success: false, error: "documentId is invalid." }, { status: 400 });
 
     const ai = getGeminiClient();
     const embeddingResponse = await ai.models.embedContent({ model: "gemini-embedding-001", contents: question.trim(), config: { taskType: "RETRIEVAL_QUERY", outputDimensionality: 768 } });
     const queryEmbedding = embeddingResponse.embeddings?.[0]?.values;
     if (!queryEmbedding || queryEmbedding.length !== 768) throw new Error("Invalid query embedding.");
 
-    const collection = await chroma.getCollection({ name: getCollectionName(), embeddingFunction: null });
-    const results = await collection.query({ queryEmbeddings: [queryEmbedding], nResults: 5, include: ["documents", "metadatas", "distances"] });
-    const documents = (results.documents?.[0] || []).map((content, index) => ({ id: results.ids?.[0]?.[index], content, metadata: results.metadatas?.[0]?.[index] || {}, distance: results.distances?.[0]?.[index] ?? null }));
+    const results = await searchLectureChunks({ embedding: queryEmbedding, limit: 5, documentId });
+    const documents = results.map((row) => ({
+      id: row.id,
+      content: row.content,
+      metadata: {
+        documentId: row.document_id,
+        fileName: row.file_name,
+        chunkIndex: row.chunk_index,
+        totalChunks: row.total_chunks,
+        pages: row.pages,
+      },
+      distance: Number(row.distance),
+    }));
     return NextResponse.json({ success: true, question: question.trim(), resultsCount: documents.length, results: documents });
   } catch (error) {
     logServerError("Document search failed", error);

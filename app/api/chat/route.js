@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import chroma from "@/lib/chroma";
+import { searchLectureChunks } from "@/lib/database";
 import {
-  getCollectionName,
   getGeminiClient,
   logServerError,
   safeServerError,
@@ -40,17 +39,15 @@ export async function POST(request) {
     const queryEmbedding = embeddingResponse.embeddings?.[0]?.values;
     if (!queryEmbedding || queryEmbedding.length !== 768) throw new Error("Invalid query embedding.");
 
-    const collection = await chroma.getCollection({ name: getCollectionName(), embeddingFunction: null });
-    const searchResults = await collection.query({
-      queryEmbeddings: [queryEmbedding],
-      nResults: 5,
-      include: ["documents", "metadatas", "distances"],
-    });
-
-    const retrievedChunks = (searchResults.documents?.[0] || []).map((content, index) => ({
-      content,
-      metadata: searchResults.metadatas?.[0]?.[index] || {},
-      distance: searchResults.distances?.[0]?.[index] ?? null,
+    const searchResults = await searchLectureChunks({ embedding: queryEmbedding, limit: 5 });
+    const retrievedChunks = searchResults.map((row) => ({
+      content: row.content,
+      metadata: {
+        fileName: row.file_name,
+        chunkIndex: row.chunk_index,
+        documentId: row.document_id,
+      },
+      distance: Number(row.distance),
     }));
     const context = retrievedChunks.map((chunk, index) => `
 [Source ${index + 1}]

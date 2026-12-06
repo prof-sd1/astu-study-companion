@@ -1,19 +1,22 @@
 # ASTU Study Companion
 
-ASTU Study Companion is a Next.js App Router application that lets students upload lecture PDFs, index their text with Gemini embeddings, retrieve relevant chunks from ChromaDB, and ask Gemini questions grounded in those materials.
+ASTU Study Companion is a Next.js App Router application that lets students upload lecture PDFs, extract and chunk their text, generate Gemini embeddings, search lecture content with PostgreSQL/pgvector, and ask Gemini questions grounded in the retrieved materials.
 
 ## Production architecture
 
-The Vercel deployment runs the UI and Node.js Route Handlers. Gemini remains the embedding and generation provider. ChromaDB must run as a separately hosted, persistent service; Vercel's ephemeral filesystem is not used for vector storage or uploaded files.
+- **Vercel:** hosts the Next.js UI and Node.js Route Handlers.
+- **Neon PostgreSQL:** stores lecture chunks, metadata, and 768-dimensional pgvector embeddings.
+- **Google Gemini:** generates `gemini-embedding-001` embeddings and RAG answers.
+- **Original PDFs:** are parsed in the upload request and are not persisted by this application. If original-file retention is required, add separate object storage such as an S3-compatible free-tier provider; do not treat Neon as a file store.
 
-The application supports a hosted Chroma endpoint through `CHROMA_URL` and sends `x-chroma-token` when `CHROMA_API_KEY` or `CHROMA_AUTH_TOKEN` is configured. The collection remains `astu_lecture_chunks` by default, uses cosine distance, and stores 768-dimensional Gemini embeddings. No database migration or destructive reset is performed by the application.
+All database access is server-side through `@neondatabase/serverless`. The application uses parameterized SQL and cosine distance (`embedding <=> query_embedding`) to match the previous Chroma cosine-search behavior.
 
 ## Requirements
 
 - Node.js 22 or later
 - npm
-- A Gemini API key
-- A persistent hosted ChromaDB server or Chroma Cloud database
+- A Google Gemini API key
+- A Neon PostgreSQL database with the `vector` extension available
 - A Vercel project connected to this repository
 
 ## Local development
@@ -21,72 +24,83 @@ The application supports a hosted Chroma endpoint through `CHROMA_URL` and sends
 ```bash
 npm ci
 cp .env.example .env.local
+npm run db:migrate
 npm run dev
 ```
 
-For local Chroma development, run a persistent server such as:
-
-```bash
-mkdir -p ~/chroma-data
-docker run -d --name astu-chromadb -p 127.0.0.1:8000:8000 \
-  -v ~/chroma-data:/data \
-  chromadb/chroma
-```
-
-Then set `CHROMA_URL=http://localhost:8000` in `.env.local`. Keep a backup of `~/chroma-data`; do not point production at localhost and do not delete the local data while configuring hosting.
+`DATABASE_URL` must be a PostgreSQL connection string. Neon connection strings normally include `sslmode=require`. Do not commit `.env.local`.
 
 ## Environment variables
 
-Copy `.env.example` to `.env.local` for development. In Vercel, add these as server-side environment variables for Preview and Production. Never use `NEXT_PUBLIC_` for any of them.
+Configure these server-side in `.env.local` and in Vercel Preview/Production settings:
 
 ```env
 GEMINI_API_KEY=...
-CHROMA_URL=https://your-hosted-chroma.example.com
-CHROMA_API_KEY=...
-CHROMA_AUTH_TOKEN=
-CHROMA_TENANT=...
-CHROMA_DATABASE=...
-CHROMA_COLLECTION=astu_lecture_chunks
+DATABASE_URL=postgresql://user:password@your-neon-host.neon.tech/neondb?sslmode=require
 MAX_PDF_SIZE_BYTES=4194304
 MAX_EXTRACTED_TEXT_CHARS=5000000
 ```
 
-Use `CHROMA_API_KEY` for Chroma Cloud. For a self-hosted Chroma server, use the authentication token in `CHROMA_AUTH_TOKEN` if that server is configured for token authentication. Leave the unused credential variable empty. The application gives `CHROMA_API_KEY` precedence when both are present.
+No variable uses the `NEXT_PUBLIC_` prefix. The Gemini key and database connection string are never sent to the browser. Chroma variables are obsolete and must not be configured for this branch.
 
-`MAX_PDF_SIZE_BYTES` defaults to 4 MiB. Vercel's default Function request-body limit is 4.5 MB, so the smaller default leaves room for multipart encoding overhead. Vercel documents a 20 MiB Node.js option that requires enabling Fluid Compute, using Performance memory on Pro or Enterprise, setting `VERCEL_SUPPORT_LARGE_REQUEST_BODY=1`, and redeploying. If that option is enabled, raise `MAX_PDF_SIZE_BYTES` deliberately in Vercel as well. Larger files should eventually move to direct object-storage uploads and asynchronous indexing rather than making the request handler longer.
+## Database schema and migration
 
-## Chroma hosting and existing data
+The schema is version-controlled at [`db/001_lecture_chunks.sql`](db/001_lecture_chunks.sql). It creates:
 
-Create a persistent Chroma Cloud database or deploy a secured Chroma server with durable storage. Obtain its URL, API key/token, tenant, and database name from the provider. Chroma Cloud's dashboard Connect panel provides the region-specific host and environment block.
+- the `vector` extension;
+- `lecture_chunks` with stable chunk IDs, document IDs, filenames, chunk indexes, total chunk counts, page counts, original extracted text, and `VECTOR(768)` embeddings;
+- a document ID index; and
+- an HNSW index using `vector_cosine_ops` for cosine similarity search.
 
-The repository does not provision Chroma, migrate local records, or reset collections. To preserve local data, export or copy it using a documented Chroma-supported migration/backup procedure, validate the destination collection and 768-dimensional records, and only then switch `CHROMA_URL` in Vercel. Existing local data remains untouched until you explicitly migrate or retire it.
+Initialize a Neon database with:
 
-## Deploy to Vercel
+```bash
+npm run db:migrate
+```
 
-1. Push or connect the `main` branch to a Vercel project.
-2. In Vercel Project Settings, add the server-side variables listed above. Set `CHROMA_URL` to the hosted HTTPS endpoint, not `localhost`.
-3. Deploy a Preview first.
-4. Check `GET /api/chroma/test` and `POST /api/embeddings/test` with an authorized client. These endpoints do not expose credentials.
-5. Call `POST /api/chroma/collection` once if the destination collection does not already exist. It uses `getOrCreateCollection` and does not delete existing data.
-6. Upload a small text-based PDF, then ask a question about it. Confirm that the response contains source references.
-7. Promote the verified deployment to Production.
+The migration uses `CREATE ... IF NOT EXISTS` and does not delete or reset existing records. The `/api/database/test` endpoint checks the connection and reports the number of indexed chunks without exposing credentials.
 
-The PDF upload, embedding, retrieval, and chat routes explicitly use the Node.js runtime. Upload processing is synchronous and may take time for many chunks; `maxDuration` is set to 300 seconds for upload and 120 seconds for retrieval/chat. A production system with larger files or many users should move indexing to a queue/background worker and add durable document metadata.
+## Data preservation and Chroma migration
 
-## Security notes
+This branch does not connect to, modify, or delete the existing local Chroma collection `astu_lecture_chunks`. The local Chroma data is not assumed to be available in this environment.
 
-- API keys are read only on the server and are not sent to the browser.
-- Uploads require a PDF signature (`%PDF-`) and are size-limited before parsing.
-- Filenames are sanitized before they are stored as Chroma metadata.
-- Extracted text is bounded to reduce memory abuse from highly compressed or pathological PDFs.
-- Chat input is bounded to 2,000 characters.
-- Retrieved lecture text is explicitly treated as reference data, not instructions, to reduce prompt-injection impact.
-- Provider error details are not returned to clients or logged with secrets.
-- The app has no user authentication and no distributed rate limiter. Put it behind an appropriate access-control/rate-limiting layer before exposing it broadly; an in-memory limiter would not be reliable across serverless instances.
+The safest migration path is:
+
+1. Keep a backup of the local Chroma data and leave the local collection untouched.
+2. Export each existing Chroma record with its `id`, `embedding`, `document`, and metadata fields (`documentId`, `fileName`, `chunkIndex`, `totalChunks`, and `pages`).
+3. Import those records into `lecture_chunks` using the same chunk IDs and document IDs. The database upsert uses the chunk ID as the primary key, so rerunning an import updates records rather than creating duplicates.
+4. Validate row counts and run representative similarity searches before switching users to Neon.
+5. If the original PDFs are available, re-upload them through the application and pass the original document ID as the optional `documentId` form field. This regenerates the same 768-dimensional Gemini embeddings while preserving document identity.
+
+If only the original PDFs are available, re-indexing those PDFs is preferable to manually transforming embeddings. Do not delete the Chroma collection until the Neon row count, metadata, and retrieval results have been checked.
+
+## Vercel deployment
+
+1. Create or select a Neon database and copy its pooled or serverless-compatible connection string.
+2. Run `npm run db:migrate` locally or from a controlled migration environment against that Neon database.
+3. Connect the repository and the `feat/neon-pgvector-deployment` branch to a Vercel Preview project.
+4. Add `GEMINI_API_KEY`, `DATABASE_URL`, `MAX_PDF_SIZE_BYTES`, and `MAX_EXTRACTED_TEXT_CHARS` to Vercel. Use separate values for Preview and Production where appropriate.
+5. Deploy Preview and call `GET /api/database/test`.
+6. Run `POST /api/embeddings/test` with a configured Gemini key.
+7. Upload a small text-based PDF, run a semantic search, and ask a RAG question. Confirm that source filenames, document IDs, and chunk indexes are correct.
+8. Promote only after the complete external workflow succeeds.
+
+The upload route uses the Node.js runtime and a 300-second maximum duration. The safe default PDF limit is 4 MiB because Vercel's default Function request-body limit is 4.5 MB and multipart encoding adds overhead. Larger files require an applicable Vercel request-body configuration or, preferably, direct object-storage upload followed by asynchronous indexing.
+
+## Security and operational notes
+
+- PDF MIME type and `%PDF-` signature are validated.
+- Upload size and extracted text size are bounded.
+- Filenames are sanitized before database insertion.
+- Database writes use a transaction and parameterized SQL.
+- Duplicate chunk IDs are updated rather than inserted again.
+- Retrieved lecture text is treated as reference data, not instructions.
+- The application has no user authentication or distributed rate limiter. Add access control and rate limiting before broad public exposure.
+- Database migrations are intentionally separate from request handling and are not run automatically by Vercel builds.
 
 ## Verification
 
-Run:
+Run the local checks:
 
 ```bash
 npm ci
@@ -94,21 +108,31 @@ npm run lint
 npm run build
 ```
 
-The build and lint checks do not require external credentials. Gemini, Chroma connectivity, PDF indexing, retrieval, and RAG chat require valid environment variables and a reachable hosted/local Chroma service, so run those checks against Preview after configuring services. Do not treat a successful build as proof that the external RAG workflow is available.
+External tests require configured services:
+
+```bash
+npm run db:migrate
+curl https://YOUR_PREVIEW_DOMAIN/api/database/test
+```
+
+Gemini embedding, PDF indexing, vector insertion, semantic retrieval, and complete RAG chat cannot be considered passed until valid `GEMINI_API_KEY` and `DATABASE_URL` values are configured and the checks are run against a real Neon database.
 
 ## Project structure
 
 ```text
 app/
   api/chat/route.js
-  api/chroma/collection/route.js
-  api/chroma/test/route.js
+  api/database/test/route.js
   api/documents/search/route.js
   api/documents/upload/route.js
   api/embeddings/test/route.js
   page.js
-lib/
+ db/
+  001_lecture_chunks.sql
+ lib/
   chunkText.js
-  chroma.js
+  database.js
   serverConfig.js
+ scripts/
+  migrate.mjs
 ```

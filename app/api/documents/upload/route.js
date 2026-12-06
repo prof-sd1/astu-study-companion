@@ -2,12 +2,11 @@ import { getData } from "pdf-parse/worker";
 import { PDFParse } from "pdf-parse";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import chroma from "@/lib/chroma";
+import { insertLectureChunks } from "@/lib/database";
 import { chunkText } from "@/lib/chunkText";
 import {
   MAX_EXTRACTED_TEXT_CHARS,
   MAX_PDF_BYTES,
-  getCollectionName,
   getGeminiClient,
   logServerError,
   safeServerError,
@@ -39,8 +38,11 @@ export async function POST(request) {
     const chunks = chunkText(result.text, 1_000, 200);
     if (!chunks.length) return NextResponse.json({ success: false, error: "No text chunks were created." }, { status: 422 });
 
-    const collection = await chroma.getOrCreateCollection({ name: getCollectionName(), metadata: { "hnsw:space": "cosine" }, embeddingFunction: null });
-    const documentId = randomUUID();
+    const requestedDocumentId = formData.get("documentId");
+    if (requestedDocumentId && (typeof requestedDocumentId !== "string" || !/^[A-Za-z0-9_-]{1,120}$/.test(requestedDocumentId))) {
+      return NextResponse.json({ success: false, error: "documentId must contain only letters, numbers, underscores, or hyphens." }, { status: 400 });
+    }
+    const documentId = requestedDocumentId || randomUUID();
     const ai = getGeminiClient();
     const allEmbeddings = [];
 
@@ -53,14 +55,18 @@ export async function POST(request) {
     }
 
     const fileName = sanitizeFileName(file.name);
-    await collection.add({
-      ids: chunks.map((_, index) => `${documentId}-chunk-${index + 1}`),
-      embeddings: allEmbeddings,
-      metadatas: chunks.map((_, index) => ({ documentId, fileName, chunkIndex: index + 1, totalChunks: chunks.length, pages: result.total })),
-      documents: chunks.map((chunk) => chunk.text),
-    });
+    await insertLectureChunks(chunks.map((chunk, index) => ({
+      id: `${documentId}-chunk-${index + 1}`,
+      documentId,
+      fileName,
+      chunkIndex: index + 1,
+      totalChunks: chunks.length,
+      pages: result.total,
+      content: chunk.text,
+      embedding: allEmbeddings[index],
+    })));
 
-    return NextResponse.json({ success: true, message: "PDF processed and stored in ChromaDB successfully.", document: { documentId, fileName, fileSize: file.size, pages: result.total, characters: result.text.length, chunks: chunks.length, embeddings: allEmbeddings.length, embeddingDimensions: 768 } });
+    return NextResponse.json({ success: true, message: "PDF processed and stored in Neon successfully.", document: { documentId, fileName, fileSize: file.size, pages: result.total, characters: result.text.length, chunks: chunks.length, embeddings: allEmbeddings.length, embeddingDimensions: 768 } });
   } catch (error) {
     logServerError("PDF upload failed", error);
     return NextResponse.json({ success: false, error: safeServerError(error, "PDF processing failed.") }, { status: 500 });
