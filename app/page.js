@@ -507,7 +507,7 @@ export default function Home() {
                 </p>
 
                 <p className="text-xs text-gray-500 mt-2">
-                  PDF only · Maximum 10 MB
+                  PDF only · Maximum 4 MB on the default Vercel configuration
                 </p>
 
                 <label className="mt-5 bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg text-sm inline-flex items-center gap-2 cursor-pointer transition">
