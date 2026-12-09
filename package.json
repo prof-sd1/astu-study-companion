@@ -13,16 +13,23 @@
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
+    "@langchain/core": "1.5.3",
+    "@langchain/google-genai": "2.3.9",
+    "@langchain/langgraph": "1.7.7",
+    "@llamaindex/core": "0.6.22",
+    "@llamaindex/env": "0.1.30",
     "@neondatabase/serverless": "^1.2.2",
     "better-auth": "^1.7.29",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
+    "langchain": "1.6.11",
     "lucide-react": "^1.87.0",
     "next": "16.5.0",
     "pdf-parse": "^2.4.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-markdown": "^10.1.0"
+    "react-markdown": "^10.1.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
