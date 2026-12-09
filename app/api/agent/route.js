@@ -87,6 +87,7 @@ export async function POST(request) {
       tools: createAgentTools(user),
       question,
       previousMessages,
+      signal: request.signal,
     });
 
     const { sources, activity } = extractAgentResults(
