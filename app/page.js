@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { authClient } from "@/lib/auth-client";
 import AuthScreen from "@/components/AuthScreen";
+import AgentWorkspace from "@/components/AgentWorkspace";
 import {
   BookOpen,
   MessageSquare,
@@ -36,6 +37,7 @@ import {
 const navigation = [
   { name: "Overview", icon: LayoutDashboard },
   { name: "AI Study Chat", icon: MessageSquare },
+  { name: "AI Agent Mode", icon: Bot },
   { name: "My Documents", icon: FileText },
   { name: "Study History", icon: Clock },
 ];
@@ -49,6 +51,7 @@ const QUICK_PROMPTS = [
 const TAB_DESCRIPTIONS = {
   Overview: "Study metrics, recent activity, and quick AI workspace",
   "AI Study Chat": "Ask questions grounded in your uploaded lecture materials",
+  "AI Agent Mode": "Multi-step academic assistant with tools and conversation memory",
   "My Documents": "Upload, search, and organize your PDF knowledge base",
   "Study History": "Review saved questions, explanations, and cited sources",
   "User Management": "Manage student accounts, roles, and access status",
@@ -1998,6 +2001,9 @@ function HomeContent({ session }) {
         <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-8 md:py-8">
           {activeTab === "Overview" && renderOverview()}
           {activeTab === "AI Study Chat" && renderChatPage()}
+          {activeTab === "AI Agent Mode" && (
+            <AgentWorkspace key={session.user.id} />
+          )}
           {activeTab === "My Documents" && renderDocumentsPage()}
           {activeTab === "Study History" && renderHistoryPage()}
           {activeTab === "User Management" && isAdmin && renderUsersPage()}
