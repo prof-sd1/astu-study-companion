@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import StudyMarkdown from "@/components/StudyMarkdown";
+import GroupedSources from "@/components/GroupedSources";
 
 import {
   Bot,
@@ -10,7 +11,6 @@ import {
   Loader2,
   MessageSquare,
   Trash2,
-  FileText,
   CheckCircle2,
   AlertCircle,
   Sparkles,
@@ -521,45 +521,7 @@ export default function AgentWorkspace() {
                       </StudyMarkdown>
                     </div>
 
-                    {message.sources?.length > 0 && (
-                      <div className="space-y-2 rounded-xl border border-slate-800 bg-[#0A1222] p-3">
-
-                        <h3 className="text-xs font-semibold text-slate-300">
-                          Retrieved sources
-                        </h3>
-
-                        {message.sources.map((source, index) => (
-                          <div
-                            key={`${source.documentId}-${source.chunkIndex}-${index}`}
-                            className="flex min-w-0 items-center gap-2 rounded-lg bg-[#14223A] p-2.5"
-                          >
-                            <FileText
-                              size={15}
-                              className="shrink-0 text-cyan-300"
-                            />
-
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-xs font-medium text-slate-200">
-                                {source.fileName}
-                              </p>
-
-                              <p className="mt-0.5 text-[11px] text-slate-500">
-                                Chunk {source.chunkIndex}
-                              </p>
-                            </div>
-
-                            {Number.isFinite(source.score) && (
-                              <span
-                                title="Cosine similarity score"
-                                className="text-xs text-slate-400"
-                              >
-                                {source.score.toFixed(3)}
-                              </span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <GroupedSources sources={message.sources} />
                   </div>
                 )}
               </article>
