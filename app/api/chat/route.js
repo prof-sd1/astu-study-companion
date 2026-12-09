@@ -1,3 +1,4 @@
+import { MATH_FORMATTING_RULES } from "@/lib/prompts/math";
 import { NextResponse } from "next/server";
 import { searchLectureChunks, saveStudyHistory } from "@/lib/database";
 import { getCurrentSession } from "@/lib/auth-guard";
@@ -83,6 +84,8 @@ Rules:
 3. If the context is insufficient, say so clearly.
 4. Explain concepts in clear, student-friendly language.
 5. Cite supporting material using [Source 1], [Source 2], etc.
+
+${MATH_FORMATTING_RULES}
 
 LECTURE CONTEXT:
 ${context || "No relevant lecture material was found."}

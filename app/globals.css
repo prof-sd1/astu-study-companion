@@ -254,3 +254,26 @@ textarea::placeholder {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Academic mathematical expressions */
+.study-markdown .katex {
+  font-size: 1.05em;
+  color: inherit;
+}
+
+.study-markdown .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.75rem 0.25rem;
+  margin: 1rem 0;
+}
+
+.study-markdown .katex-display > .katex {
+  text-align: center;
+}
+
+.study-markdown .katex-error {
+  color: #fca5a5;
+  overflow-wrap: anywhere;
+}

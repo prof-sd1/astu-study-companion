@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import StudyMarkdown from "@/components/StudyMarkdown";
 import { authClient } from "@/lib/auth-client";
 import AuthScreen from "@/components/AuthScreen";
 import AgentWorkspace from "@/components/AgentWorkspace";
@@ -556,7 +556,7 @@ function HomeContent({ session }) {
 
           <div className="p-5 md:p-7">
             <div className="study-markdown">
-              <ReactMarkdown>{answer}</ReactMarkdown>
+              <StudyMarkdown>{answer}</StudyMarkdown>
             </div>
 
             {sources.length > 0 && (
@@ -1727,7 +1727,7 @@ function HomeContent({ session }) {
                     AI Response
                   </div>
                   <div className="study-markdown">
-                    <ReactMarkdown>{item.answer}</ReactMarkdown>
+                    <StudyMarkdown>{item.answer}</StudyMarkdown>
                   </div>
                 </div>
 

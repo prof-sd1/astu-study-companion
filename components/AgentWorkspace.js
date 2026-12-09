@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import StudyMarkdown from "@/components/StudyMarkdown";
 
 import {
   Bot,
@@ -516,9 +516,9 @@ export default function AgentWorkspace() {
                     )}
 
                     <div className="study-markdown min-w-0 overflow-x-auto">
-                      <ReactMarkdown>
+                      <StudyMarkdown>
                         {message.content}
-                      </ReactMarkdown>
+                      </StudyMarkdown>
                     </div>
 
                     {message.sources?.length > 0 && (
