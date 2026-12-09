@@ -12,6 +12,7 @@ import {
   getConversation,
   loadConversationContext,
   saveConversationTurn,
+  ConversationConflictError,
 } from "@/lib/agent/memory";
 
 import {
@@ -101,9 +102,12 @@ export async function POST(request) {
       );
     }
 
-    await saveConversationTurn({
+    request.signal.throwIfAborted();
+
+    const savedTurn = await saveConversationTurn({
       userId: user.id,
       conversationId: conversation.id,
+      expectedRevision: conversation.revision,
       question,
       answer: result.answer,
       sources,
@@ -113,6 +117,7 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       conversationId: conversation.id,
+      revision: savedTurn.revision,
       question,
       answer: result.answer,
       sources,
@@ -125,6 +130,13 @@ export async function POST(request) {
     });
 
   } catch (error) {
+    if (error instanceof ConversationConflictError) {
+      return NextResponse.json({
+        success: false,
+        error: error.message,
+      }, { status: 409 });
+    }
+
     logServerError("Academic agent", error);
 
     return NextResponse.json({
