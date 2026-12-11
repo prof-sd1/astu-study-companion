@@ -2,6 +2,17 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { getCurrentSession } from "@/lib/auth-guard";
+import {
+  getFreshAgentUser,
+  revalidateAgentUser,
+} from "@/lib/agent/authorizationService";
+import {
+  getConversationExecutionUser,
+  getConversationScope,
+} from "@/lib/agent/conversationPolicy";
+import {
+  AgentAuthorizationError,
+} from "@/lib/agent/authorization";
 import { createAgentModel } from "@/lib/agent/model";
 import { createAgentTools } from "@/lib/agent/tools";
 import { runAcademicAgent } from "@/lib/agent/runner";
@@ -40,7 +51,13 @@ export async function POST(request) {
       }, { status: 401 });
     }
 
-    const user = session.user;
+    const user = await getFreshAgentUser(
+      session.user.id
+    );
+
+    const authorize = async () => {
+      await revalidateAgentUser(user);
+    };
 
     if (user.banned) {
       return NextResponse.json({
@@ -66,7 +83,7 @@ export async function POST(request) {
 
     if (conversationId) {
       conversation = await getConversation(
-        user.id,
+        user,
         conversationId
       );
 
@@ -78,14 +95,25 @@ export async function POST(request) {
       }
 
       previousMessages = await loadConversationContext(
-        user.id,
+        user,
         conversation.id
       );
     }
 
+    const executionUser = getConversationExecutionUser(
+      user,
+      conversation ?? {
+        user_id: user.id,
+        access_scope: getConversationScope(user),
+      }
+    );
+
+    await authorize();
+
     const result = await runAcademicAgent({
       model: createAgentModel(),
-      tools: createAgentTools(user),
+      tools: createAgentTools(executionUser, authorize),
+      authorize,
       question,
       previousMessages,
       signal: request.signal,
@@ -95,17 +123,21 @@ export async function POST(request) {
       result.messages.slice(previousMessages.length)
     );
 
+    await authorize();
+
     if (!conversation) {
       conversation = await createConversation(
-        user.id,
+        user,
         question.slice(0, 100)
       );
     }
 
     request.signal.throwIfAborted();
 
+    await authorize();
+
     const savedTurn = await saveConversationTurn({
-      userId: user.id,
+      user,
       conversationId: conversation.id,
       expectedRevision: conversation.revision,
       question,
@@ -113,6 +145,8 @@ export async function POST(request) {
       sources,
       activity,
     });
+
+    await authorize();
 
     return NextResponse.json({
       success: true,
@@ -130,6 +164,13 @@ export async function POST(request) {
     });
 
   } catch (error) {
+    if (error instanceof AgentAuthorizationError) {
+      return NextResponse.json({
+        success: false,
+        error: error.message,
+      }, { status: error.status });
+    }
+
     if (error instanceof ConversationConflictError) {
       return NextResponse.json({
         success: false,

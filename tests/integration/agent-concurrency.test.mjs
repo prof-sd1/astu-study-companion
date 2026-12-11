@@ -35,7 +35,7 @@ if (productionHost === testHost) {
   throw new Error("Refusing to test against production.");
 }
 
-if (!testHost.startsWith("ep-green-grass-bd9kc7pr.")) {
+if (!testHost.startsWith("ep-flat-surf-bdewo4kk.")) {
   throw new Error("Unexpected test database endpoint.");
 }
 
@@ -50,7 +50,11 @@ test("Conversation persistence handles concurrent writes", async () => {
   const conversationId = randomUUID();
 
   const options = {
-    userId,
+    user: {
+      id: userId,
+      role: "student",
+      banned: false,
+    },
     conversationId,
     question: "Synthetic question",
     answer: "Synthetic answer",
@@ -69,12 +73,12 @@ test("Conversation persistence handles concurrent writes", async () => {
 
     await sql`
       INSERT INTO agent_conversations (
-        id, user_id, title
+        id, user_id, title, access_scope
       )
       VALUES (
         ${conversationId},
         ${userId},
-        'Synthetic concurrency test'
+        'Synthetic concurrency test', 'student'
       )
     `;
 

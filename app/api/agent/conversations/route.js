@@ -2,6 +2,15 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { getCurrentSession } from "@/lib/auth-guard";
+import {
+  getFreshAgentUser,
+  revalidateAgentUser,
+} from "@/lib/agent/authorizationService";
+
+import {
+  AgentAuthorizationError,
+} from "@/lib/agent/authorization";
+
 
 import {
   listConversations,
@@ -29,22 +38,28 @@ export async function GET() {
       }, { status: 401 });
     }
 
-    if (session.user.banned) {
-      return NextResponse.json({
-        success: false,
-        error: "Access denied.",
-      }, { status: 403 });
-    }
-
-    const conversations = await listConversations(
+    const user = await getFreshAgentUser(
       session.user.id
     );
+
+    const conversations = await listConversations(
+      user
+    );
+
+    await revalidateAgentUser(user);
 
     return NextResponse.json({
       success: true,
       conversations,
     });
   } catch (error) {
+    if (error instanceof AgentAuthorizationError) {
+      return NextResponse.json({
+        success: false,
+        error: error.message,
+      }, { status: error.status });
+    }
+
     logServerError("List agent conversations", error);
 
     return NextResponse.json({
@@ -65,12 +80,9 @@ export async function POST(request) {
       }, { status: 401 });
     }
 
-    if (session.user.banned) {
-      return NextResponse.json({
-        success: false,
-        error: "Access denied.",
-      }, { status: 403 });
-    }
+    const user = await getFreshAgentUser(
+      session.user.id
+    );
 
     const body = await request.json().catch(() => null);
     const parsed = schema.safeParse(body);
@@ -83,9 +95,11 @@ export async function POST(request) {
     }
 
     const conversation = await createConversation(
-      session.user.id,
+      user,
       parsed.data.title
     );
+
+    await revalidateAgentUser(user);
 
     return NextResponse.json({
       success: true,
@@ -93,6 +107,13 @@ export async function POST(request) {
     }, { status: 201 });
 
   } catch (error) {
+    if (error instanceof AgentAuthorizationError) {
+      return NextResponse.json({
+        success: false,
+        error: error.message,
+      }, { status: error.status });
+    }
+
     logServerError("Create agent conversation", error);
 
     return NextResponse.json({

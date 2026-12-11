@@ -2,6 +2,15 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { getCurrentSession } from "@/lib/auth-guard";
+import {
+  getFreshAgentUser,
+  revalidateAgentUser,
+} from "@/lib/agent/authorizationService";
+
+import {
+  AgentAuthorizationError,
+} from "@/lib/agent/authorization";
+
 
 import {
   getConversation,
@@ -28,12 +37,9 @@ export async function GET(request, { params }) {
       }, { status: 401 });
     }
 
-    if (session.user.banned) {
-      return NextResponse.json({
-        success: false,
-        error: "Access denied.",
-      }, { status: 403 });
-    }
+    const user = await getFreshAgentUser(
+      session.user.id
+    );
 
     const { id } = await params;
 
@@ -45,7 +51,7 @@ export async function GET(request, { params }) {
     }
 
     const conversation = await getConversation(
-      session.user.id,
+      user,
       id
     );
 
@@ -57,10 +63,12 @@ export async function GET(request, { params }) {
     }
 
     const messages = await getConversationMessages(
-      session.user.id,
+      user,
       id,
       100
     );
+
+    await revalidateAgentUser(user);
 
     return NextResponse.json({
       success: true,
@@ -69,6 +77,13 @@ export async function GET(request, { params }) {
     });
 
   } catch (error) {
+    if (error instanceof AgentAuthorizationError) {
+      return NextResponse.json({
+        success: false,
+        error: error.message,
+      }, { status: error.status });
+    }
+
     logServerError("Load agent conversation", error);
 
     return NextResponse.json({
@@ -89,12 +104,9 @@ export async function DELETE(request, { params }) {
       }, { status: 401 });
     }
 
-    if (session.user.banned) {
-      return NextResponse.json({
-        success: false,
-        error: "Access denied.",
-      }, { status: 403 });
-    }
+    const user = await getFreshAgentUser(
+      session.user.id
+    );
 
     const { id } = await params;
 
@@ -106,7 +118,7 @@ export async function DELETE(request, { params }) {
     }
 
     const deleted = await deleteConversation(
-      session.user.id,
+      user,
       id
     );
 
@@ -117,11 +129,20 @@ export async function DELETE(request, { params }) {
       }, { status: 404 });
     }
 
+    await revalidateAgentUser(user);
+
     return NextResponse.json({
       success: true,
     });
 
   } catch (error) {
+    if (error instanceof AgentAuthorizationError) {
+      return NextResponse.json({
+        success: false,
+        error: error.message,
+      }, { status: error.status });
+    }
+
     logServerError("Delete agent conversation", error);
 
     return NextResponse.json({

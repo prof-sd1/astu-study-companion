@@ -7,7 +7,11 @@ import {
 } from "../lib/agent/turnStore.js";
 
 const options = {
-  userId: "test-user",
+  user: {
+    id: "test-user",
+    role: "student",
+    banned: false,
+  },
   conversationId: "test-conversation",
   expectedRevision: 0,
   question: "Test question",
