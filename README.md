@@ -35,6 +35,92 @@ The app stores extracted text, file metadata, and 768-dimensional vectors in Neo
 
 **Stack:** Next.js App Router, React, JavaScript, and Tailwind CSS for the app; Better Auth and Drizzle for authentication; `pdf-parse` for text extraction; Gemini for embeddings and answers; Neon PostgreSQL with pgvector for retrieval; Vercel for hosting.
 
+## AI Agent Mode
+
+AI Agent Mode extends the original RAG assistant into a tool-enabled academic agent capable of multi-step tasks, contextual conversations, and knowledge retrieval.
+
+### AI frameworks and technologies
+
+| Technology | Responsibility |
+| --- | --- |
+| LangChain | Gemini integration and academic tools |
+| LangGraph | Decisions and workflow orchestration |
+| LlamaIndex | Document processing and retrieval |
+| Google Gemini | Text generation and embeddings |
+| Neon pgvector | Vector search and persistent storage |
+
+### Agent architecture
+
+```mermaid
+flowchart TD
+    A[Student Dashboard] --> B[Next.js API]
+    B --> C[Better Auth]
+    C --> D[Conversation Memory]
+    D --> E[LangGraph]
+    E --> F[Gemini via LangChain]
+    F --> G{Tool required?}
+    G -->|Yes| H[Academic Tools]
+    H --> I[LlamaIndex]
+    I --> J[Neon pgvector]
+    H --> E
+    G -->|No| K[Final Response]
+    K --> L[Conversation Storage]
+    L --> M[Answer and Sources]
+```
+
+### Academic tools
+
+| Tool | Purpose |
+| --- | --- |
+| `list_documents` | Discover lecture materials |
+| `search_lectures` | Retrieve relevant academic content |
+| `get_study_history` | Review previous study activity |
+| `create_study_plan` | Allocate study time among topics |
+
+### Agent capabilities
+
+- Multi-step academic tasks
+- Automatic tool selection
+- Lecture-grounded explanations
+- Practice questions and quizzes
+- Personalized study plans
+- Persistent conversation memory
+- Mathematical notation rendering
+- Source references and tool activity
+- Bounded execution and cancellation
+- Role-based conversation access
+- Concurrent conversation write protection
+
+### Example requests
+
+- Explain the Data Link Layer using my lecture notes.
+- Generate five practice questions about computer arithmetic.
+- Create a 120-minute networking study plan.
+- Make the previous questions more difficult.
+
+### Database migrations
+
+| Migration | Purpose |
+| --- | --- |
+| 001 | Lecture chunks and pgvector |
+| 002 | Document ownership |
+| 003 | User management |
+| 004 | Agent conversations and messages |
+| 005 | Conversation revision control |
+| 006 | Conversation access scopes |
+
+Existing legacy conversations are preserved but restricted until their access scope can be safely established.
+
+### Validation
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+Database integration tests must use a separately verified test database, never production.
+
 ## Run locally
 
 **You’ll need:** Node.js 22+, npm, a Gemini API key, and a fresh Neon database or development branch that supports pgvector.
