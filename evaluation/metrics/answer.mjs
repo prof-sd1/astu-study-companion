@@ -1,21 +1,39 @@
+export function extractCitationReferences(answer) {
+  const references = new Set();
+
+  const groups = String(answer ?? "").matchAll(
+    /\[([^\]\r\n]+)\]/g
+  );
+
+  for (const group of groups) {
+    const matches = group[1].matchAll(
+      /\bSource\s+(\d+)\b/gi
+    );
+
+    for (const match of matches) {
+      references.add(Number(match[1]));
+    }
+  }
+
+  return [...references];
+}
+
 export function evaluateCitationReferences({
   answer,
-  sources,
-  relevantDocuments,
+  sources = [],
+  relevantDocuments = [],
 }) {
-  const references = [
-    ...new Set(
-      [...answer.matchAll(/\[Source\s+(\d+)\]/gi)]
-        .map((match) => Number(match[1]))
-    ),
-  ];
+  const references = extractCitationReferences(answer);
 
-  const sourceMap = new Map(
-    sources.map((source) => [
-      String(source.source).toLowerCase(),
-      source,
-    ])
-  );
+  const sourceMap = new Map();
+
+  for (const source of sources) {
+    const label = String(source.source ?? "")
+      .trim()
+      .toLowerCase();
+
+    sourceMap.set(label, source);
+  }
 
   const relevant = new Set(relevantDocuments);
 
@@ -45,12 +63,15 @@ export function evaluateCitationReferences({
     valid,
     invalid,
     relevantReferences,
+
     referenceValidity: references.length
       ? valid.length / references.length
       : null,
+
     sourceRelevance: references.length
       ? relevantReferences.length / references.length
       : null,
+
     hasCitations: references.length > 0,
   };
 }

@@ -186,3 +186,56 @@ test("Citation evaluator distinguishes absent citations", () => {
   assert.equal(result.hasCitations, false);
   assert.equal(result.referenceValidity, null);
 });
+
+test("Citation evaluator recognizes grouped references", () => {
+  const result = evaluateCitationReferences({
+    answer: "Explanation [Source 1, Source 2].",
+    sources: [
+      { source: "Source 1", documentId: "a" },
+      { source: "Source 2", documentId: "b" },
+    ],
+    relevantDocuments: ["a", "b"],
+  });
+
+  assert.deepEqual(result.references, [1, 2]);
+  assert.equal(result.referenceValidity, 1);
+  assert.equal(result.sourceRelevance, 1);
+});
+
+test("Citation evaluator detects invalid grouped references", () => {
+  const result = evaluateCitationReferences({
+    answer: "Explanation [Source 1, Source 9].",
+    sources: [
+      { source: "Source 1", documentId: "a" },
+    ],
+    relevantDocuments: ["a"],
+  });
+
+  assert.deepEqual(result.invalid, [9]);
+  assert.equal(result.referenceValidity, 0.5);
+});
+
+test("Citation evaluator deduplicates repeated references", () => {
+  const result = evaluateCitationReferences({
+    answer: "First [Source 1]. Second [Source 1, Source 2].",
+    sources: [
+      { source: "Source 1", documentId: "a" },
+      { source: "Source 2", documentId: "b" },
+    ],
+    relevantDocuments: ["a", "b"],
+  });
+
+  assert.deepEqual(result.references, [1, 2]);
+  assert.equal(result.referenceValidity, 1);
+});
+
+test("Citation evaluator ignores ordinary bracketed text", () => {
+  const result = evaluateCitationReferences({
+    answer: "An array [1, 2, 3] and [example].",
+    sources: [],
+    relevantDocuments: [],
+  });
+
+  assert.equal(result.hasCitations, false);
+  assert.equal(result.referenceValidity, null);
+});
