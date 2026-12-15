@@ -104,10 +104,14 @@ export default function AgentWorkspace() {
   }, []);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest",
-    });
+    const container = endRef.current?.parentElement;
+
+    if (container) {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: "smooth",
+      });
+    }
   }, [messages, loading]);
 
   async function refreshConversations(signal) {
@@ -400,7 +404,7 @@ export default function AgentWorkspace() {
           </div>
         </aside>
 
-        <div className="flex min-h-[650px] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#101B30]">
+        <div className="flex h-[min(760px,85dvh)] min-h-[420px] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#101B30]">
 
           <div className="flex items-center gap-3 border-b border-slate-800 p-4">
             <Sparkles size={19} className="text-cyan-300" />
@@ -415,7 +419,7 @@ export default function AgentWorkspace() {
             </div>
           </div>
 
-          <div className="min-w-0 flex-1 space-y-6 overflow-y-auto p-4 md:max-h-[650px] md:p-6">
+          <div className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 md:p-6">
 
             {loadingChat && (
               <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-400">
@@ -567,7 +571,7 @@ export default function AgentWorkspace() {
                 maxLength={2000}
                 rows={2}
                 disabled={busy}
-                className="min-w-0 flex-1 resize-y bg-transparent p-2 text-sm text-slate-100 outline-none"
+                className="min-w-0 flex-1 resize-none bg-transparent p-2 text-sm text-slate-100 outline-none"
               />
 
               <button

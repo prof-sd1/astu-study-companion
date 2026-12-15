@@ -32,6 +32,7 @@ import {
   Layers,
   UserCheck,
   UserX,
+  Trash2,
 } from "lucide-react";
 
 const navigation = [
@@ -91,6 +92,7 @@ function HomeContent({ session }) {
   const [uploadError, setUploadError] = useState("");
   const [uploadMessage, setUploadMessage] = useState("");
   const [documentSearch, setDocumentSearch] = useState("");
+  const [deletingDocument, setDeletingDocument] = useState(null);
 
   const [managedUsers, setManagedUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
@@ -363,11 +365,15 @@ function HomeContent({ session }) {
         chunks: data.document.chunks,
         storedChunks: data.document.chunks,
         fileSize: data.document.fileSize,
+        ownerId: session.user.id,
       };
 
       setDocuments((previous) => [
         ...previous.filter(
-          (item) => item.documentId !== uploadedDocument.documentId
+          (item) => !(
+            item.documentId === uploadedDocument.documentId &&
+            (!item.ownerId || item.ownerId === session.user.id)
+          )
         ),
         uploadedDocument,
       ]);
@@ -380,6 +386,48 @@ function HomeContent({ session }) {
     } finally {
       setUploading(false);
       e.target.value = "";
+    }
+  }
+
+  async function handleDeleteDocument(document) {
+    if (deletingDocument || uploading) return;
+
+    const confirmed = window.confirm(
+      `Remove "${document.fileName}" from your knowledge base? This cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    setDeletingDocument(document.documentId);
+    setUploadError("");
+    setUploadMessage("");
+
+    try {
+      const response = await fetch(
+        `/api/documents/${encodeURIComponent(document.documentId)}`,
+        { method: "DELETE" }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || "Document deletion failed.");
+      }
+
+      setDocuments(previous =>
+        previous.filter(item =>
+          !(
+            item.documentId === document.documentId &&
+            (!item.ownerId || item.ownerId === session.user.id)
+          )
+        )
+      );
+
+      setUploadMessage("Document deleted successfully.");
+    } catch (error) {
+      setUploadError(error.message);
+    } finally {
+      setDeletingDocument(null);
     }
   }
 
@@ -667,7 +715,7 @@ function HomeContent({ session }) {
               accept="application/pdf,.pdf"
               className="hidden"
               onChange={handleUpload}
-              disabled={uploading}
+              disabled={uploading || Boolean(deletingDocument)}
             />
           </label>
           <p className="text-xs text-slate-500">
@@ -709,7 +757,7 @@ function HomeContent({ session }) {
 
           return (
             <div
-              key={document.documentId}
+              key={`${document.ownerId || session.user.id}:${document.documentId}`}
               className="group flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-[#0A1222] p-4 transition-colors hover:border-cyan-400/30"
             >
               <div className="flex items-start gap-3.5">
@@ -749,13 +797,33 @@ function HomeContent({ session }) {
                   <CheckCircle2 size={12} />
                   Ready
                 </span>
-                <button
-                  onClick={() => changeTab("AI Study Chat")}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-cyan-300 hover:text-cyan-200"
-                >
-                  Study in chat
-                  <ChevronRight size={13} />
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => changeTab("AI Study Chat")}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-cyan-300 hover:text-cyan-200"
+                  >
+                    Study in chat
+                    <ChevronRight size={13} />
+                  </button>
+
+                  {(!isAdmin || document.ownerId === session.user.id) && (
+                    <button
+                      type="button"
+                      aria-label={`Delete ${document.fileName}`}
+                      title="Delete document"
+                      onClick={() => handleDeleteDocument(document)}
+                      disabled={Boolean(deletingDocument) || uploading}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-400/20 px-2.5 py-2 text-xs text-red-300 hover:bg-red-500/10 disabled:opacity-50"
+                    >
+                      {deletingDocument === document.documentId ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Trash2 size={14} />
+                      )}
+                      Delete
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           );
