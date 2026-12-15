@@ -15,7 +15,8 @@
     "eval:server": "node evaluation/start-server.mjs",
     "eval:seed": "node evaluation/seed.mjs",
     "eval:rag": "node evaluation/run-rag.mjs",
-    "eval:chat": "node evaluation/run-chat.mjs"
+    "eval:chat": "node evaluation/run-chat.mjs",
+    "eval:agent": "node evaluation/run-agent.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
