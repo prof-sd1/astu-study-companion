@@ -1,0 +1,42 @@
+[
+  {
+    "id": "eval-network-dll",
+    "fileName": "Evaluation - Data Link Layer.pdf",
+    "content": "The Data Link Layer is Layer 2 of the OSI model. It provides node-to-node delivery over a physical link. Its responsibilities include framing, physical addressing, error detection, flow control and media access control. IEEE divides this layer into Logical Link Control (LLC) and Media Access Control (MAC)."
+  },
+  {
+    "id": "eval-network-crc",
+    "fileName": "Evaluation - Error Detection.pdf",
+    "content": "Cyclic Redundancy Check (CRC) detects transmission errors using modulo-2 polynomial division. The sender appends the calculated remainder to the data. The receiver divides the received codeword by the same generator polynomial. A nonzero remainder indicates a detected error. CRC does not itself correct corrupted data."
+  },
+  {
+    "id": "eval-dsa-stack",
+    "fileName": "Evaluation - Stacks.pdf",
+    "content": "A stack is a linear data structure following Last In First Out (LIFO). Push inserts an element at the top. Pop removes the top element. Peek returns the top element without removing it. Stack applications include function calls, undo operations and expression evaluation."
+  },
+  {
+    "id": "eval-dsa-queue",
+    "fileName": "Evaluation - Queues.pdf",
+    "content": "A queue follows First In First Out (FIFO). Enqueue inserts an element at the rear. Dequeue removes an element from the front. Queues are used in scheduling, buffering and breadth-first search."
+  },
+  {
+    "id": "eval-java-thread",
+    "fileName": "Evaluation - Java Threads.pdf",
+    "content": "Java supports concurrent execution through threads. A thread can be created by extending Thread or implementing Runnable. Calling start creates a new thread of execution that invokes run. Calling run directly executes the method in the current thread. Synchronization helps protect shared mutable state."
+  },
+  {
+    "id": "eval-java-jdbc",
+    "fileName": "Evaluation - JDBC.pdf",
+    "content": "JDBC stands for Java Database Connectivity. JDBC allows Java applications to communicate with relational databases. Connection represents a database connection. PreparedStatement supports parameterized SQL queries and helps prevent SQL injection when used correctly. ResultSet represents query results."
+  },
+  {
+    "id": "eval-db-acid",
+    "fileName": "Evaluation - Transactions.pdf",
+    "content": "ACID stands for Atomicity, Consistency, Isolation and Durability. Atomicity ensures all operations in a transaction succeed together or are rolled back. Consistency preserves database constraints. Isolation controls interference between concurrent transactions. Durability ensures committed changes survive failures."
+  },
+  {
+    "id": "eval-cao-memory",
+    "fileName": "Evaluation - Cache Memory.pdf",
+    "content": "Cache memory is a small, fast memory that stores frequently or recently accessed data. Temporal locality means recently accessed data is likely to be accessed again. Spatial locality means nearby memory locations are likely to be accessed soon. A cache hit occurs when requested data is found in the cache."
+  }
+]
