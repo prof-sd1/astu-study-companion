@@ -1,3 +1,4 @@
+import { withProviderRetry } from "./retry.mjs";
 import { z } from "zod";
 
 const judgmentSchema = z.object({
@@ -53,7 +54,7 @@ export function scoreJudgment(raw, expectedFacts) {
   };
 }
 
-export async function judgeAnswer({
+async function judgeAnswerOnce({
   ai,
   question,
   answer,
@@ -127,5 +128,29 @@ ${JSON.stringify({
   return scoreJudgment(
     JSON.parse(response.text),
     expectedFacts
+  );
+}
+
+
+export async function judgeAnswer(options) {
+  return withProviderRetry(
+    () => judgeAnswerOnce(options),
+    {
+      maxAttempts: 4,
+      baseDelayMs: 5000,
+      maxDelayMs: 30000,
+      onRetry: ({
+        attempt,
+        nextAttempt,
+        delayMs,
+      }) => {
+        console.warn(
+          `[Semantic judge] Temporary provider failure ` +
+          `on attempt ${attempt}. ` +
+          `Retrying attempt ${nextAttempt} ` +
+          `in ${delayMs}ms.`
+        );
+      },
+    }
   );
 }
