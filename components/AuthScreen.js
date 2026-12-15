@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { GraduationCap, Mail, Lock, User, Loader2, ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { GraduationCap, Mail, Lock, User, Loader2, ArrowRight, ArrowLeft, Eye, EyeOff, BrainCircuit, FileText, BookOpen } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
 export default function AuthScreen() {
@@ -12,6 +13,7 @@ export default function AuthScreen() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -54,99 +56,214 @@ export default function AuthScreen() {
     }
   }
 
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-[#080E1C] px-5 py-10 text-white">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 shadow-lg shadow-blue-950/40">
-            <GraduationCap size={34} />
-          </div>
+  const isLogin = mode === "login";
 
-          <h1 className="mt-5 text-2xl font-bold tracking-tight">
-            ASTU Study Companion
-          </h1>
-          <p className="mt-2 text-sm text-slate-400">
-            Your personal AI-powered learning space
+  const features = [
+    {
+      icon: FileText,
+      title: "Learn from your lectures",
+      description: "Explore your uploaded academic materials.",
+    },
+    {
+      icon: BrainCircuit,
+      title: "Intelligent academic agent",
+      description: "Get multi-step assistance and study plans.",
+    },
+    {
+      icon: BookOpen,
+      title: "Prepare with confidence",
+      description: "Practice questions and revisit past explanations.",
+    },
+  ];
+
+  const inputClass =
+    "w-full rounded-xl border border-slate-700 bg-[#080e1c] py-3.5 pl-11 pr-4 text-sm text-slate-100 transition focus:border-cyan-400";
+
+  function switchMode() {
+    if (loading) return;
+    setMode(isLogin ? "register" : "login");
+    setError("");
+    setMessage("");
+    setPassword("");
+    setShowPassword(false);
+  }
+
+  return (
+    <main className="grid min-h-screen bg-[#080e1c] text-slate-100 lg:grid-cols-2">
+      <section className="relative hidden flex-col justify-between overflow-hidden border-r border-slate-800 bg-[#101b30] p-8 lg:flex xl:p-10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-32 top-20 h-96 w-96 rounded-full bg-cyan-500/10 blur-[120px]"
+        />
+
+        <Link href="/" className="relative flex items-center gap-3 self-start">
+          <span className="rounded-xl bg-cyan-400/10 p-3 text-cyan-400">
+            <GraduationCap size={28} />
+          </span>
+          <div>
+            <p className="font-semibold">ASTU Companion</p>
+            <p className="text-xs text-slate-400">AI-powered learning</p>
+          </div>
+        </Link>
+
+        <div className="relative my-8 max-w-lg">
+          <p className="mb-5 text-xs font-semibold uppercase tracking-widest text-cyan-400">
+            Your academic workspace
           </p>
+
+          <h1 className="text-3xl font-bold leading-tight tracking-tight xl:text-4xl">
+            Your next step.
+            <span className="mt-2 block text-cyan-400">
+              Your own pace.
+            </span>
+          </h1>
+
+          <p className="mt-6 leading-relaxed text-slate-400">
+            A smarter way to understand your lectures, explore difficult
+            concepts and prepare for your exams.
+          </p>
+
+          <div className="mt-6 space-y-3">
+            {features.map(({ icon: Icon, title, description }) => (
+              <div
+                key={title}
+                className="flex items-center gap-4 rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"
+              >
+                <div className="shrink-0 rounded-lg bg-cyan-400/10 p-3 text-cyan-400">
+                  <Icon size={22} />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">{title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                    {description}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#101B30] p-6 shadow-2xl shadow-black/20 sm:p-8">
-          <div className="mb-7">
-            <h2 className="text-xl font-bold">
-              {mode === "login" ? "Welcome back" : "Create your account"}
-            </h2>
-            <p className="mt-2 text-sm text-slate-400">
-              {mode === "login"
-                ? "Sign in to continue your learning journey."
-                : "Register as an ASTU Study Companion student."}
-            </p>
+        <p className="relative text-xs text-slate-500">
+          ASTU Study Companion · Built for students
+        </p>
+      </section>
+
+      <section className="flex min-h-screen flex-col px-6 py-8 sm:px-12 lg:px-16">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 self-start text-sm text-slate-400 hover:text-cyan-300"
+        >
+          <ArrowLeft size={16} />
+          Back to home
+        </Link>
+
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-6">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <span className="rounded-xl bg-cyan-400/10 p-3 text-cyan-400">
+              <GraduationCap size={26} />
+            </span>
+            <span className="font-semibold">ASTU Companion</span>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {mode === "register" && (
+          <h2 className="text-3xl font-bold tracking-tight">
+            {isLogin ? "Welcome back" : "Create your account"}
+          </h2>
+
+          <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            {isLogin
+              ? "Sign in to continue your learning journey."
+              : "Start your AI-powered academic learning journey."}
+          </p>
+
+          <form
+            onSubmit={handleSubmit}
+            className="mt-6 space-y-4"
+            aria-busy={loading}
+          >
+            <fieldset disabled={loading} className="space-y-5">
+              {!isLogin && (
+                <div>
+                  <label htmlFor="auth-name" className="mb-2 block text-sm font-medium">
+                    Full name
+                  </label>
+                  <div className="relative">
+                    <User aria-hidden="true" size={18} className="absolute left-4 top-4 text-slate-500" />
+                    <input
+                      id="auth-name"
+                      required
+                      autoComplete="name"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder="Your full name"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+              )}
+
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
-                  Full name
+                <label htmlFor="auth-email" className="mb-2 block text-sm font-medium">
+                  Email address
                 </label>
                 <div className="relative">
-                  <User className="absolute left-3 top-3.5 text-slate-500" size={18} />
+                  <Mail aria-hidden="true" size={18} className="absolute left-4 top-4 text-slate-500" />
                   <input
+                    id="auth-email"
                     required
-                    autoComplete="name"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    placeholder="Your full name"
-                    className="w-full rounded-xl border border-white/10 bg-[#080E1C] py-3 pl-10 pr-4 text-sm outline-none transition focus:border-cyan-400/60"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    className={inputClass}
                   />
                 </div>
               </div>
-            )}
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-300">
-                Email address
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-3.5 text-slate-500" size={18} />
-                <input
-                  required
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full rounded-xl border border-white/10 bg-[#080E1C] py-3 pl-10 pr-4 text-sm outline-none transition focus:border-cyan-400/60"
-                />
-              </div>
-            </div>
+              <div>
+                <label htmlFor="auth-password" className="mb-2 block text-sm font-medium">
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock aria-hidden="true" size={18} className="absolute left-4 top-4 text-slate-500" />
+                  <input
+                    id="auth-password"
+                    required
+                    type={showPassword ? "text" : "password"}
+                    minLength={8}
+                    autoComplete={isLogin ? "current-password" : "new-password"}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder={isLogin ? "Enter your password" : "At least 8 characters"}
+                    className={`${inputClass} !pr-12`}
+                  />
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-300">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-3.5 text-slate-500" size={18} />
-                <input
-                  required
-                  type="password"
-                  minLength={8}
-                  autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="At least 8 characters"
-                  className="w-full rounded-xl border border-white/10 bg-[#080E1C] py-3 pl-10 pr-4 text-sm outline-none transition focus:border-cyan-400/60"
-                />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-3 top-3 rounded-md p-1 text-slate-400 hover:text-white"
+                  >
+                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                  </button>
+                </div>
+
+                {!isLogin && (
+                  <p className="mt-2 text-xs text-slate-500">
+                    Use at least 8 characters.
+                  </p>
+                )}
               </div>
-            </div>
+            </fieldset>
 
             {error && (
-              <div className="rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-300">
+              <div role="alert" className="rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm text-red-300">
                 {error}
               </div>
             )}
 
             {message && (
-              <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-sm text-emerald-300">
+              <div role="status" className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-4 text-sm text-emerald-300">
                 {message}
               </div>
             )}
@@ -154,39 +271,39 @@ export default function AuthScreen() {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 py-3.5 text-sm font-semibold text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? (
-                <Loader2 size={18} className="animate-spin" />
+                <>
+                  <Loader2 size={18} className="animate-spin" />
+                  {isLogin ? "Signing in..." : "Creating account..."}
+                </>
               ) : (
                 <>
-                  {mode === "login" ? "Sign in" : "Create account"}
-                  <ArrowRight size={17} />
+                  {isLogin ? "Sign in" : "Create account"}
+                  <ArrowRight size={18} />
                 </>
               )}
             </button>
           </form>
 
-          <div className="mt-6 border-t border-white/10 pt-5 text-center text-sm text-slate-400">
-            {mode === "login" ? "New to ASTU Study Companion?" : "Already have an account?"}
+          <div className="mt-6 border-t border-slate-800 pt-4 text-center text-sm text-slate-400">
+            {isLogin ? "New to ASTU Companion?" : "Already have an account?"}
             <button
               type="button"
-              onClick={() => {
-                setMode(mode === "login" ? "register" : "login");
-                setError("");
-                setMessage("");
-              }}
-              className="ml-2 font-semibold text-cyan-300 hover:text-cyan-200"
+              disabled={loading}
+              onClick={switchMode}
+              className="ml-2 font-semibold text-cyan-400 hover:text-cyan-300 disabled:opacity-60"
             >
-              {mode === "login" ? "Register" : "Sign in"}
+              {isLogin ? "Create account" : "Sign in"}
             </button>
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-600">
-          ASTU Study Companion · AI-powered academic learning
+        <p className="text-center text-xs text-slate-500">
+          AI-powered academic learning
         </p>
-      </div>
+      </section>
     </main>
   );
 }

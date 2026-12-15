@@ -17,6 +17,9 @@ import {
   BookOpen,
   Clock,
   Brain,
+  Search,
+  PanelLeft,
+  ChevronDown,
 } from "lucide-react";
 
 const TOOL_LABELS = {
@@ -72,6 +75,8 @@ export default function AgentWorkspace() {
   const [loading, setLoading] = useState(false);
   const [loadingChat, setLoadingChat] = useState(false);
   const [error, setError] = useState("");
+  const [conversationSearch, setConversationSearch] = useState("");
+  const [showConversations, setShowConversations] = useState(false);
 
   const endRef = useRef(null);
   const busyRef = useRef(false);
@@ -132,6 +137,7 @@ export default function AgentWorkspace() {
     setMessages([]);
     setQuestion("");
     setError("");
+    setShowConversations(false);
   }
 
   async function openConversation(id) {
@@ -155,6 +161,7 @@ export default function AgentWorkspace() {
       }
 
       setConversationId(id);
+      setShowConversations(false);
       setMessages(data.messages || []);
       setQuestion("");
     } catch (err) {
@@ -304,17 +311,23 @@ export default function AgentWorkspace() {
 
   const busy = loading || loadingChat;
 
-  return (
-    <section className="space-y-5">
+  const filteredConversations = conversations.filter((item) =>
+    (item.title || "").toLowerCase().includes(
+      conversationSearch.trim().toLowerCase()
+    )
+  );
 
-      <div className="rounded-2xl border border-cyan-400/15 bg-[#101B30] p-5 md:p-6">
+  return (
+    <section className="min-w-0 space-y-3">
+
+      <div className="rounded-xl border border-slate-800 bg-[#101B30] p-3 sm:p-4">
         <div className="flex items-start gap-4">
           <div className="rounded-xl bg-cyan-400/10 p-3 text-cyan-300">
-            <Bot size={28} />
+            <Bot size={22} />
           </div>
 
           <div className="min-w-0">
-            <h1 className="text-xl font-bold text-white md:text-2xl">
+            <h1 className="text-lg font-bold text-white md:text-xl">
               AI Agent Mode
             </h1>
 
@@ -323,7 +336,7 @@ export default function AgentWorkspace() {
               retrieves knowledge, and remembers your conversations.
             </p>
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               {["LangChain", "LangGraph", "LlamaIndex"].map(
                 (framework) => (
                   <span
@@ -339,9 +352,24 @@ export default function AgentWorkspace() {
         </div>
       </div>
 
-      <div className="grid min-w-0 gap-4 xl:grid-cols-[240px_minmax(0,1fr)]">
+      <button
+        type="button"
+        aria-expanded={showConversations}
+        aria-controls="agent-conversations"
+        onClick={() => setShowConversations((value) => !value)}
+        className="flex w-full items-center gap-2 rounded-xl border border-slate-800 bg-[#101B30] p-3 text-sm text-slate-300 xl:hidden"
+      >
+        <PanelLeft size={17} className="text-cyan-300" />
+        Conversations ({conversations.length})
+        <ChevronDown size={16} className="ml-auto" />
+      </button>
 
-        <aside className="min-w-0 rounded-2xl border border-slate-800 bg-[#101B30] p-3">
+      <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[220px_minmax(0,1fr)]">
+
+        <aside
+          id="agent-conversations"
+          className={`${showConversations ? "block" : "hidden"} min-w-0 rounded-2xl border border-slate-800 bg-[#101B30] p-3 xl:block`}
+        >
 
           <button
             type="button"
@@ -352,6 +380,17 @@ export default function AgentWorkspace() {
             <Plus size={17} />
             New conversation
           </button>
+
+          <div className="mt-3 flex items-center gap-2 rounded-lg border border-slate-700 bg-[#0A1222] px-3 py-2">
+            <Search size={15} className="shrink-0 text-slate-500" />
+            <input
+              aria-label="Search conversations"
+              value={conversationSearch}
+              onChange={(event) => setConversationSearch(event.target.value)}
+              placeholder="Search chats..."
+              className="w-full min-w-0 bg-transparent text-xs text-slate-200 outline-none"
+            />
+          </div>
 
           <h2 className="mb-2 mt-5 px-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
             Conversations
@@ -365,7 +404,13 @@ export default function AgentWorkspace() {
               </p>
             )}
 
-            {conversations.map((conversation) => (
+            {filteredConversations.length === 0 && conversations.length > 0 && (
+              <p className="p-3 text-xs text-slate-500">
+                No matching conversations.
+              </p>
+            )}
+
+            {filteredConversations.map((conversation) => (
               <div
                 key={conversation.id}
                 className={`flex min-w-0 items-center gap-1 rounded-xl border ${
@@ -404,7 +449,7 @@ export default function AgentWorkspace() {
           </div>
         </aside>
 
-        <div className="flex h-[min(760px,85dvh)] min-h-[420px] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#101B30]">
+        <div className="workspace-agent-panel flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#101B30]">
 
           <div className="flex items-center gap-3 border-b border-slate-800 p-4">
             <Sparkles size={19} className="text-cyan-300" />
@@ -419,7 +464,7 @@ export default function AgentWorkspace() {
             </div>
           </div>
 
-          <div className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 md:p-6">
+          <div className="workspace-chat-scroll flex-1 space-y-6 p-4 md:p-6">
 
             {loadingChat && (
               <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-400">
@@ -429,10 +474,10 @@ export default function AgentWorkspace() {
             )}
 
             {!loadingChat && messages.length === 0 && (
-              <div className="mx-auto max-w-xl py-10 text-center">
+              <div className="mx-auto max-w-xl py-4 sm:py-6 text-center">
 
-                <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
-                  <Bot size={34} />
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
+                  <Bot size={26} />
                 </div>
 
                 <h2 className="text-xl font-semibold text-white">
@@ -444,7 +489,7 @@ export default function AgentWorkspace() {
                   or let your agent organize a study session.
                 </p>
 
-                <div className="mt-7 grid gap-3 sm:grid-cols-3">
+                <div className="mt-4 grid gap-2 sm:grid-cols-3">
                   {PROMPTS.map((prompt) => {
                     const Icon = prompt.icon;
 
@@ -454,7 +499,7 @@ export default function AgentWorkspace() {
                         key={prompt.title}
                         disabled={busy}
                         onClick={() => sendQuestion(prompt.question)}
-                        className="rounded-xl border border-slate-700 bg-[#0A1222] p-4 text-left hover:border-cyan-400/40 disabled:opacity-50"
+                        className="rounded-xl border border-slate-700 bg-[#0A1222] p-3 text-left hover:border-cyan-400/40 disabled:opacity-50"
                       >
                         <Icon
                           size={20}
@@ -559,7 +604,7 @@ export default function AgentWorkspace() {
               event.preventDefault();
               sendQuestion();
             }}
-            className="border-t border-slate-800 p-4"
+            className="shrink-0 border-t border-slate-800 p-3"
           >
             <div className="flex items-end gap-2 rounded-xl border border-slate-700 bg-[#0A1222] p-2 focus-within:border-cyan-400/50">
 
@@ -568,8 +613,18 @@ export default function AgentWorkspace() {
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
                 placeholder="Ask your academic agent..."
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter" &&
+                    !event.shiftKey &&
+                    !event.nativeEvent.isComposing
+                  ) {
+                    event.preventDefault();
+                    if (!busy) sendQuestion();
+                  }
+                }}
                 maxLength={2000}
-                rows={2}
+                rows={1}
                 disabled={busy}
                 className="min-w-0 flex-1 resize-none bg-transparent p-2 text-sm text-slate-100 outline-none"
               />

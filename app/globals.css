@@ -26,7 +26,7 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   color-scheme: dark;
 }
 
@@ -276,4 +276,65 @@ textarea::placeholder {
 .study-markdown .katex-error {
   color: #fca5a5;
   overflow-wrap: anywhere;
+}
+
+
+/* Workspace responsive layout */
+
+html {
+  scroll-padding-top: 72px;
+}
+
+.workspace-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.workspace-header {
+  flex-shrink: 0;
+}
+
+.workspace-chat-panel {
+  height: calc(100dvh - 165px);
+  min-height: 460px;
+}
+
+.workspace-agent-panel {
+  height: calc(100dvh - 165px);
+  min-height: 460px;
+}
+
+.workspace-chat-scroll {
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+@media (max-width: 767px) {
+  .workspace-header {
+    position: relative;
+    top: auto;
+  }
+
+  .workspace-chat-panel,
+  .workspace-agent-panel {
+    height: max(540px, calc(100dvh - 145px));
+    min-height: 540px;
+  }
+
+  .workspace-chat-scroll {
+    padding: 12px;
+  }
+
+  .study-markdown {
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
+
+  .study-markdown table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }
