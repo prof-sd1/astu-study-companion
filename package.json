@@ -10,7 +10,11 @@
     "test": "node --test tests/*.test.mjs",
     "db:migrate": "node scripts/migrate.mjs",
     "db:auth:migrate": "drizzle-kit migrate",
-    "dev:test": "node scripts/dev-test.mjs"
+    "dev:test": "node scripts/dev-test.mjs",
+    "eval:fixtures": "node evaluation/generate-fixtures.mjs",
+    "eval:server": "node evaluation/start-server.mjs",
+    "eval:seed": "node evaluation/seed.mjs",
+    "eval:rag": "node evaluation/run-rag.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
@@ -41,6 +45,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.0",
+    "pdf-lib": "^1.17.1",
     "tailwindcss": "4.3.3"
   },
   "overrides": {
