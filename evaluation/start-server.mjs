@@ -31,7 +31,7 @@ console.log("====================================");
 
 const child = spawn(
   "npm",
-  ["run", "dev", "--", "--port", "3100"],
+  ["run", "dev", "--", "--hostname", "127.0.0.1", "--port", "3100"],
   {
     stdio: "inherit",
     env: {

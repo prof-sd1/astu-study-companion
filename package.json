@@ -17,7 +17,8 @@
     "eval:rag": "node evaluation/run-rag.mjs",
     "eval:chat": "node evaluation/run-chat.mjs",
     "eval:agent": "node evaluation/run-agent.mjs",
-    "eval:memory": "node evaluation/run-memory.mjs"
+    "eval:memory": "node evaluation/run-memory.mjs",
+    "eval:security": "node evaluation/run-security.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
