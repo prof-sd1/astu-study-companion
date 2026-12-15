@@ -45,7 +45,7 @@ AI Agent Mode extends the original RAG assistant into a tool-enabled academic ag
 | --- | --- |
 | LangChain | Gemini integration and academic tools |
 | LangGraph | Decisions and workflow orchestration |
-| LlamaIndex | Document processing and retrieval |
+| LlamaIndex | Document-processing utilities and agent retrieval |
 | Google Gemini | Text generation and embeddings |
 | Neon pgvector | Vector search and persistent storage |
 
@@ -60,8 +60,12 @@ flowchart TD
     E --> F[Gemini via LangChain]
     F --> G{Tool required?}
     G -->|Yes| H[Academic Tools]
-    H --> I[LlamaIndex]
+    H --> S[Search Lectures]
+    S --> I[LlamaIndex]
     I --> J[Neon pgvector]
+    H --> Q[Document Listing and Study History]
+    Q --> J
+    H --> P[Study Plan Calculator]
     H --> E
     G -->|No| K[Final Response]
     K --> L[Conversation Storage]
@@ -120,6 +124,46 @@ npm run build
 ```
 
 Database integration tests must use a separately verified test database, never production.
+
+## Academic Evaluation
+
+The AI Agent implementation was evaluated on December 15,
+2026, using eight synthetic lecture documents and a
+separately verified test database.
+
+| Evaluation | Result |
+|---|---|
+| Unit tests | 115/115 PASS |
+| RAG retrieval | 10/10 PASS |
+| Study Chat | 6/6 PASS |
+| AI Agent | 5/5 PASS |
+| Conversation memory | 2/2 PASS |
+| Security checks | 17/17 PASS |
+| Final academic regression | 23/23 PASS |
+
+| Metric | Result |
+|---|---:|
+| Recall@5 | 100% |
+| MRR@5 | 1.00 |
+| Precision@5 | 24% |
+| Agent tool recall | 100% |
+| Agent tool precision | 80% |
+| Conversation continuity | 100% |
+
+These results apply to the defined benchmark.
+Production release verification remains pending.
+
+### Evaluation documentation
+
+- [Academic Evaluation Report](docs/ACADEMIC_EVALUATION_REPORT.md)
+- [Release Checklist](docs/RELEASE_CHECKLIST.md)
+
+The academic report includes evaluation methodology,
+performance results, reproducibility instructions,
+security limitations and future improvements.
+
+Never execute live evaluations against production.
+Security tests require sanitized test data.
 
 ## Run locally
 
