@@ -11,7 +11,7 @@ const production = dotenv.parse(
 );
 
 const testing = dotenv.parse(
-  readFileSync(".env.test.local")
+  readFileSync(".env.evaluation.local")
 );
 
 const token = randomBytes(32).toString("hex");
@@ -39,6 +39,7 @@ const child = spawn(
       ...production,
       DATABASE_URL: testing.TEST_DATABASE_URL,
       BETTER_AUTH_URL: "http://localhost:3100",
+      BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
       EVALUATION_MODE: "true",
       EVALUATION_TOKEN: token,
     },

@@ -34,7 +34,8 @@
 - [x] Semantic judge retry tests passed
 - [x] Controlled timeout recovery passed
 - [x] Final academic regression passed
-- [x] Manual review completed with observations
+- [x] Assistant-assisted qualitative review completed with observations
+- [ ] Independent human academic review
 - [x] Evaluation evidence archived
 - [x] Evidence checksums verified
 
@@ -43,9 +44,9 @@
 - [x] Academic evaluation report created
 - [x] All 25 report sections verified
 - [x] Known limitations documented
-- [ ] README architecture corrected
-- [ ] Evaluation instructions added to README
-- [ ] Documentation committed and pushed
+- [x] README architecture corrected
+- [x] Evaluation instructions added to README
+- [x] Documentation committed and pushed
 
 ## 4. Security Release Review
 
@@ -92,7 +93,7 @@ a database containing real student documents.
 
 ## 7. GitHub Release
 
-- [ ] Push final documentation
+- [x] Push final documentation
 - [ ] Create feature pull request
 - [ ] Review complete feature changes
 - [ ] Review CI results
@@ -146,3 +147,82 @@ Security review, build verification, migration approval,
 deployment verification and smoke tests remain required.
 
 Production release status: PENDING.
+
+## Security Review Update - December 15, 2026
+
+Read-only inspection of the existing evaluation database:
+
+- Total accounts: 3.
+- Evaluation-pattern accounts: 1.
+- Other accounts: 2.
+- Total lecture chunks: 87.
+- Evaluation-pattern account chunks: 8.
+- Other account chunks: 79.
+
+The database cannot be treated as synthetic-only.
+
+Historical provider transmission remains unverified.
+
+Required actions:
+
+- [ ] Preserve existing evaluation evidence.
+- [ ] Review historical provider and application logs.
+- [ ] Prepare an isolated synthetic-only database.
+- [ ] Verify database identity and provenance.
+- [ ] Validate corrected security evaluation.
+- [ ] Record privacy review outcome.
+
+Do not delete existing accounts or lecture records
+as part of evaluation database preparation.
+
+## Final Isolated Acceptance — December 16, 2026
+
+### Verified
+
+- [x] Dedicated synthetic-only evaluation database
+- [x] Revised live security acceptance: 17/17
+- [x] Independent cleanup verification: eight tables
+- [x] Isolated academic regression: 23/23
+- [x] Final acceptance evidence: 12/12 checksums
+- [x] Assistant-assisted academic review
+- [x] Production authentication journal compatibility
+- [x] Authentication migration unit tests: 8/8
+- [x] Authentication migration idempotency
+- [x] Concurrent already-applied migration execution
+- [x] PostgreSQL DDL transaction rollback
+- [x] Authentication migration target restrictions
+- [x] Custom migration idempotency
+- [x] Automated test suite: 123/123
+
+### Outstanding release gates
+
+- [ ] Fresh database atomic bootstrap verification
+- [ ] Concurrent first-time migration verification
+- [ ] Production migration authorization procedure
+- [ ] Production backup and rollback plan
+- [ ] Dependency remediation or approved risk acceptance
+- [ ] Historical privacy investigation
+- [ ] In-flight authorization risk review
+- [ ] Independent human academic review
+- [ ] Final release candidate review
+- [ ] Production deployment authorization
+- [ ] Production smoke testing
+
+### Release decision
+
+Functional acceptance: PASS.
+Academic benchmark acceptance: PASS.
+Revised security benchmark acceptance: PASS.
+
+Production release authorization: PENDING.
+
+A successful benchmark does not establish complete
+security or unrestricted production readiness.
+
+The original production authentication migration
+configuration is retained for compatibility.
+The new atomic authentication runner is restricted
+to the isolated evaluation environment.
+
+No production migration or deployment is authorized
+by this checklist.

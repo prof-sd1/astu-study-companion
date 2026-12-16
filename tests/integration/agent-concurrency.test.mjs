@@ -1,49 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import dotenv from "dotenv";
-import { neon } from "@neondatabase/serverless";
+import { getEvaluationConfig } from "../../evaluation/config.mjs";
 
 import {
   persistConversationTurn,
   ConversationConflictError,
 } from "../../lib/agent/turnStore.js";
 
-const production = dotenv.config({
-  path: ".env.local",
-}).parsed;
-
-const testing = dotenv.config({
-  path: ".env.test.local",
-}).parsed;
-
-if (!production?.DATABASE_URL || !testing?.TEST_DATABASE_URL) {
-  throw new Error("Database configuration is missing.");
-}
-
-const normalize = (host) => host.replace("-pooler.", ".");
-
-const productionHost = normalize(
-  new URL(production.DATABASE_URL).hostname
-);
-
-const testHost = normalize(
-  new URL(testing.TEST_DATABASE_URL).hostname
-);
-
-if (productionHost === testHost) {
-  throw new Error("Refusing to test against production.");
-}
-
-if (!testHost.startsWith("ep-flat-surf-bdewo4kk.")) {
-  throw new Error("Unexpected test database endpoint.");
-}
-
-if (process.env.CONFIRM_TEST_BRANCH !== "agent-concurrency-test") {
-  throw new Error("Confirm the isolated test branch first.");
-}
-
-const sql = neon(testing.TEST_DATABASE_URL);
+const { sql } = await getEvaluationConfig();
 
 test("Conversation persistence handles concurrent writes", async () => {
   const userId = randomUUID();

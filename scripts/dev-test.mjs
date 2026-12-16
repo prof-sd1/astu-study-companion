@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { neon } from "@neondatabase/serverless";
@@ -8,7 +9,7 @@ const production = dotenv.parse(
 );
 
 const testing = dotenv.parse(
-  readFileSync(".env.test.local")
+  readFileSync(".env.evaluation.local")
 );
 
 const normalize = (host) =>
@@ -28,7 +29,7 @@ const testHost = normalize(
 
 if (
   productionHost === testHost ||
-  !testHost.startsWith("ep-flat-surf-bdewo4kk.")
+  testHost !== "ep-morning-pond-beyg32qi.c-9.us-east-2.aws.neon.tech"
 ) {
   throw new Error("Unsafe database configuration. Startup blocked.");
 }
@@ -56,7 +57,7 @@ console.log("======================================");
 
 const child = spawn(
   "npm",
-  ["run", "dev"],
+  ["run", "dev", "--", "--hostname", "127.0.0.1", "--port", "3000"],
   {
     stdio: "inherit",
     env: {
@@ -64,6 +65,7 @@ const child = spawn(
       ...production,
       DATABASE_URL: testing.TEST_DATABASE_URL,
       BETTER_AUTH_URL: "http://localhost:3000",
+      BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
     },
   }
 );

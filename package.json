@@ -19,7 +19,9 @@
     "eval:agent": "node evaluation/run-agent.mjs",
     "eval:memory": "node evaluation/run-memory.mjs",
     "eval:security": "node evaluation/run-security.mjs",
-    "eval:regression": "node evaluation/run-regression.mjs"
+    "eval:regression": "node evaluation/run-regression.mjs",
+    "eval:db:init": "node scripts/init-evaluation-db.mjs",
+    "eval:db:auth:migrate": "node scripts/migrate-auth.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

@@ -53,7 +53,32 @@ export async function main() {
 
   const directory = path.dirname(fileURLToPath(import.meta.url));
   const migrationsDirectory = path.join(directory, "..", "db");
+  const target = new URL(databaseUrl);
+  const host = target.hostname.replace("-pooler.", ".");
+
+  if (
+    process.env.CONFIRM_DATABASE_MIGRATION !==
+      "isolated-evaluation" ||
+    host !==
+      "ep-morning-pond-beyg32qi.c-9.us-east-2.aws.neon.tech" ||
+    target.pathname !== "/neondb"
+  ) {
+    throw new Error(
+      "Migration denied: explicit isolated evaluation target required."
+    );
+  }
+
   const sql = neon(databaseUrl);
+
+  const [identity] = await sql`
+    SELECT current_database() AS database
+  `;
+
+  if (identity.database !== "neondb") {
+    throw new Error("Database identity verification failed.");
+  }
+
+  console.log("Migration target:", host);
 
   await sql`
     CREATE TABLE IF NOT EXISTS schema_migrations (

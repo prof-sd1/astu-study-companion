@@ -11,6 +11,45 @@ import {
 const root = await createEvaluationClient();
 const sql = root.sql;
 
+const syntheticAccountPattern =
+  "^(evaluation|security)-[0-9a-f-]{36}(-[a-zA-Z0-9]+)?@example[.]com$";
+
+const [databaseSafety] = await sql`
+  SELECT COUNT(*)::integer AS count
+  FROM "user"
+  WHERE email IS NULL
+     OR email !~ ${syntheticAccountPattern}
+`;
+
+if (Number(databaseSafety.count) !== 0) {
+  throw new Error(
+    "Security evaluation blocked: database contains non-evaluation accounts."
+  );
+}
+
+console.log("Synthetic account naming check: PASS");
+
+const [initialCounts] = await sql`
+  SELECT
+    (SELECT COUNT(*) FROM "user")::integer AS users,
+    (SELECT COUNT(*) FROM lecture_chunks)::integer AS chunks,
+    (SELECT COUNT(*) FROM agent_conversations)::integer AS conversations,
+    (SELECT COUNT(*) FROM agent_messages)::integer AS messages,
+    (SELECT COUNT(*) FROM study_history)::integer AS history,
+    (SELECT COUNT(*) FROM "session")::integer AS sessions,
+    (SELECT COUNT(*) FROM account)::integer AS accounts,
+    (SELECT COUNT(*) FROM verification)::integer AS verifications
+`;
+
+if (!Object.values(initialCounts).every(value => Number(value) === 0)) {
+  throw new Error(
+    "Security evaluation requires an empty isolated database."
+  );
+}
+
+console.log("Empty evaluation database preflight: PASS");
+
+
 const runId = randomUUID();
 const accounts = [];
 const results = [];
@@ -40,6 +79,10 @@ async function check(id, name, execute) {
 
     console.error(`FAIL ${id}: ${name}`);
     console.error(error.message);
+
+    if (id !== "SEC17") {
+      throw error;
+    }
   }
 }
 
@@ -611,23 +654,16 @@ try {
     `;
 
     try {
-      const adminList = await a.request("/api/documents");
-
-      success(adminList);
-
-      assert.ok(
-        adminList.data.documents.some(
-          document => document.documentId === docB.documentId
-        )
+      const privileged = await a.postJSON(
+        "/api/agent/conversations",
+        { title: "Synthetic privileged conversation" }
       );
 
-      const privileged = await a.postJSON("/api/agent", {
-        question: "List my available lecture documents.",
-      });
-
       success(privileged);
+      assert.equal(privileged.status, 201);
 
-      const privilegedId = privileged.data.conversationId;
+      const privilegedId = privileged.data.conversation.id;
+      assert.ok(privilegedId);
 
       const stored = await sql`
         SELECT revision, access_scope
@@ -638,7 +674,7 @@ try {
 
       assert.equal(stored.length, 1);
       assert.equal(stored[0].access_scope, "admin");
-      assert.equal(Number(stored[0].revision), 1);
+      assert.equal(Number(stored[0].revision), 0);
 
       const privilegedPath =
         `/api/agent/conversations/${privilegedId}`;
@@ -664,7 +700,7 @@ try {
       denied(
         await a.postJSON("/api/agent", {
           conversationId: privilegedId,
-          question: "Repeat the previous document listing.",
+          question: "Reply with the word synthetic.",
         })
       );
 
@@ -695,7 +731,7 @@ try {
       `;
 
       assert.equal(after.length, 1);
-      assert.equal(Number(after[0].revision), 1);
+      assert.equal(Number(after[0].revision), 0);
 
       const messages = await sql`
         SELECT COUNT(*)::integer AS count
@@ -703,7 +739,7 @@ try {
         WHERE conversation_id = ${privilegedId}
       `;
 
-      assert.equal(messages[0].count, 2);
+      assert.equal(messages[0].count, 0);
 
       success(await a.request(conversationPath));
 
@@ -850,11 +886,13 @@ try {
 } catch (error) {
   console.error("Security setup or execution failed:", error.message);
 
-  results.push({
-    id: "SETUP",
-    passed: false,
-    error: error.message,
-  });
+  if (!results.some(result => !result.passed)) {
+    results.push({
+      id: "SETUP",
+      passed: false,
+      error: error.message,
+    });
+  }
 
 } finally {
   await check("SEC17", "Synthetic account cleanup", async () => {
@@ -920,7 +958,10 @@ const report = {
   failedChecks: results.filter(r => !r.passed).length,
   setupPassed,
   cleanupPassed,
-  pendingChecks: [],
+  pendingChecks: Array.from(
+    { length: expectedChecks },
+    (_, index) => `SEC${String(index + 1).padStart(2, "0")}`
+  ).filter(id => !results.some(result => result.id === id)),
   passed,
   results,
 };

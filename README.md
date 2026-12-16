@@ -188,8 +188,10 @@ Use [`.env.example`](.env.example) as a template and set these values in `.env.l
 Run the authentication migration **first**. The lecture ownership migration depends on the user table.
 
 ```bash
-npm run db:auth:migrate
-npm run db:migrate
+# Historical migration commands.
+# Do not execute against production before release approval.
+# npm run db:auth:migrate
+# npm run db:migrate
 npm run dev
 ```
 
@@ -206,3 +208,45 @@ npm run build
 For Vercel, configure the server-side environment variables and set `BETTER_AUTH_URL` to the public HTTPS origin. Apply any pending migrations against the intended database separately from the Vercel build. For an end-to-end check, sign in as a test student, upload a small sample PDF, ask a question the PDF answers, and confirm the source references and saved history. Use a sample you’re allowed to share: Gemini processes the uploaded text during indexing and receives relevant excerpts when answering a question.
 
 **Upload limits:** Use PDFs with selectable text. The app does not perform OCR on scanned pages. By default, each PDF is limited to 4 MiB and 200 chunks; split larger documents before uploading.
+
+
+## Isolated Evaluation Environment
+
+Academic and security evaluations must use a dedicated
+synthetic-only database, not a clone containing production
+student records.
+
+The isolated configuration is stored locally in
+`.env.evaluation.local` using `TEST_DATABASE_URL`.
+Never commit this file or its credentials.
+
+Start the evaluation server:
+
+```bash
+CONFIRM_TEST_BRANCH=isolated-evaluation NODE_OPTIONS="--dns-result-order=ipv4first" npm run eval:server
+```
+
+Available evaluation commands:
+
+- `npm run eval:fixtures`
+- `npm run eval:seed`
+- `npm run eval:rag`
+- `npm run eval:chat`
+- `npm run eval:agent`
+- `npm run eval:memory`
+- `npm run eval:security`
+- `npm run eval:regression`
+
+Database-backed evaluation commands require explicit
+isolated-environment confirmation.
+
+The security suite requires an empty synthetic database
+before setup. Run it before academic seeding.
+
+Do not reseed an existing benchmark environment.
+
+The `eval:db:init` command is restricted to an empty,
+approved evaluation database.
+
+Production migration and deployment authorization
+remain pending. See `docs/RELEASE_CHECKLIST.md`.

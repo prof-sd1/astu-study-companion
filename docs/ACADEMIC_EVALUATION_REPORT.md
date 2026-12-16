@@ -1,5 +1,21 @@
 # ASTU Study Companion
 
+
+> **Evaluation environment update — December 16, 2026**
+>
+> This document preserves historical evaluation results.
+> References to .env.test.local and agent-concurrency-test
+> must not be followed for new evaluations.
+>
+> Current results are documented in
+> ISOLATED_EVALUATION_REPORT.md.
+>
+> New evaluations require .env.evaluation.local and
+> CONFIRM_TEST_BRANCH=isolated-evaluation.
+>
+> Historical privacy review remains outstanding.
+
+
 ## AI Agent Implementation and Academic Evaluation
 
 - Institution: Adama Science and Technology University
@@ -198,7 +214,7 @@ Evaluation combines:
 - Semantic answer assessment.
 - Academic tool execution checks.
 - Security and isolation checks.
-- Manual academic review.
+- Assistant-assisted qualitative academic review.
 
 The semantic evaluator uses Gemini with structured
 judgments for correctness, faithfulness and abstention.
@@ -523,10 +539,10 @@ timeout was not established.
 The final consolidated academic regression completed
 with all 23 cases passing and zero execution errors.
 
-## 19. Manual Academic Review
+## 19. Qualitative Academic Review
 
-The final generated answers were manually reviewed
-for academic correctness and task completion.
+The final generated answers received an assistant-assisted
+qualitative review for academic correctness and task completion.
 
 | Case | Review result |
 |---|---|
@@ -556,7 +572,8 @@ for academic correctness and task completion.
 - Semantic evaluation does not replace independent
   academic assessment.
 
-Manual review outcome: accepted with observations.
+Qualitative review outcome: accepted with observations.
+Independent human review remains pending.
 
 ## 20. Limitations
 
@@ -726,7 +743,8 @@ Do not reseed or overwrite archived evidence unnecessarily.
 | Security evaluation | 17/17 PASS |
 | Academic regression | 23/23 PASS |
 | Academic evaluation suites | 4/4 PASS |
-| Manual academic review | Accepted with observations |
+| Assistant-assisted qualitative review | Accepted with observations |
+| Independent human review | Pending |
 | Evidence reports | 7/7 verified |
 | Evidence integrity | 9/9 verified |
 | Production build verification | Pending |

@@ -5,10 +5,10 @@ import { neon } from "@neondatabase/serverless";
 export async function getEvaluationConfig() {
   if (
     process.env.CONFIRM_TEST_BRANCH !==
-    "agent-concurrency-test"
+    "isolated-evaluation"
   ) {
     throw new Error(
-      "Explicit test branch confirmation is required."
+      "Explicit isolated evaluation confirmation is required."
     );
   }
 
@@ -17,7 +17,7 @@ export async function getEvaluationConfig() {
   );
 
   const testing = dotenv.parse(
-    readFileSync(".env.test.local")
+    readFileSync(".env.evaluation.local")
   );
 
   if (
@@ -41,14 +41,28 @@ export async function getEvaluationConfig() {
   if (
     productionHost === testHost ||
     testHost !==
-      "ep-flat-surf-bdewo4kk.c-8.us-east-2.aws.neon.tech"
+      "ep-morning-pond-beyg32qi.c-9.us-east-2.aws.neon.tech"
   ) {
     throw new Error(
       "Unsafe evaluation database. Execution blocked."
     );
   }
 
+  const databaseUrl = new URL(testing.TEST_DATABASE_URL);
+
+  if (databaseUrl.pathname !== "/neondb") {
+    throw new Error("Unexpected evaluation database name.");
+  }
+
   const sql = neon(testing.TEST_DATABASE_URL);
+
+  const [identity] = await sql`
+    SELECT current_database() AS database
+  `;
+
+  if (identity.database !== "neondb") {
+    throw new Error("Database identity verification failed.");
+  }
 
   const migrations = await sql`
     SELECT column_name
