@@ -1,0 +1,2 @@
+ALTER TABLE agent_conversations
+ADD COLUMN IF NOT EXISTS revision INTEGER NOT NULL DEFAULT 0;

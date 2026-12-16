@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { requireAdmin } from "@/lib/auth-guard";
+import { getUserDirectory } from "@/lib/admin/userDirectory";
 
 export async function GET(request) {
   try {
@@ -15,47 +16,28 @@ export async function GET(request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const searchValue = searchParams.get("search")?.trim() || "";
-    const requestedOffset = Number(searchParams.get("offset") || 0);
 
-    const offset = Number.isFinite(requestedOffset)
-      ? Math.max(0, Math.floor(requestedOffset))
-      : 0;
+    const result = await getUserDirectory({
+      search: searchParams.get("search") || "",
+      role: searchParams.get("role") || "all",
+      status: searchParams.get("status") || "all",
+      page: searchParams.get("page") || 1,
+      pageSize: 10,
+    });
 
-    const result = await auth.api.listUsers({
-      query: {
-        limit: 100,
-        offset,
-        ...(searchValue
-          ? {
-              searchValue,
-              searchField: "email",
-              searchOperator: "contains",
-            }
-          : {}),
-        sortBy: "createdAt",
-        sortDirection: "desc",
+    return NextResponse.json(
+      {
+        success: true,
+        ...result,
       },
-      headers: await headers(),
-    });
-
-    return NextResponse.json({
-      success: true,
-      users: result.users.map((user) => ({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        banned: user.banned,
-        banReason: user.banReason,
-        createdAt: user.createdAt,
-      })),
-      total: result.total,
-      limit: result.limit,
-      offset: result.offset,
-    });
+      {
+        headers: {
+          "Cache-Control": "private, no-store",
+        },
+      }
+    );
   } catch (error) {
-    console.error("Admin user listing error:", error);
+    console.error("Admin directory error:", error.message);
 
     return NextResponse.json(
       { success: false, message: "Unable to load users." },

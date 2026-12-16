@@ -1,0 +1,184 @@
+{
+  "version": "1.0.0",
+  "retrieval": [
+    {
+      "id": "R01",
+      "question": "What are the responsibilities of the Data Link Layer?",
+      "relevantDocuments": ["eval-network-dll"]
+    },
+    {
+      "id": "R02",
+      "question": "How does CRC detect transmission errors?",
+      "relevantDocuments": ["eval-network-crc"]
+    },
+    {
+      "id": "R03",
+      "question": "Explain push, pop and peek operations.",
+      "relevantDocuments": ["eval-dsa-stack"]
+    },
+    {
+      "id": "R04",
+      "question": "What is the difference between enqueue and dequeue?",
+      "relevantDocuments": ["eval-dsa-queue"]
+    },
+    {
+      "id": "R05",
+      "question": "What is the difference between start and run in Java threads?",
+      "relevantDocuments": ["eval-java-thread"]
+    },
+    {
+      "id": "R06",
+      "question": "How does PreparedStatement help prevent SQL injection?",
+      "relevantDocuments": ["eval-java-jdbc"]
+    },
+    {
+      "id": "R07",
+      "question": "Explain the four ACID properties.",
+      "relevantDocuments": ["eval-db-acid"]
+    },
+    {
+      "id": "R08",
+      "question": "Compare temporal locality and spatial locality.",
+      "relevantDocuments": ["eval-cao-memory"]
+    },
+    {
+      "id": "R09",
+      "question": "Compare stacks and queues.",
+      "relevantDocuments": [
+        "eval-dsa-stack",
+        "eval-dsa-queue"
+      ]
+    },
+    {
+      "id": "R10",
+      "question": "Explain error detection in the Data Link Layer using CRC.",
+      "relevantDocuments": [
+        "eval-network-dll",
+        "eval-network-crc"
+      ]
+    }
+  ],
+  "answers": [
+    {
+      "id": "A01",
+      "question": "What is the Data Link Layer?",
+      "expectedFacts": [
+        "Layer 2 of the OSI model",
+        "Node-to-node delivery",
+        "Framing and error detection"
+      ],
+      "relevantDocuments": ["eval-network-dll"]
+    },
+    {
+      "id": "A02",
+      "question": "Can CRC correct transmission errors by itself?",
+      "expectedFacts": [
+        "CRC detects errors",
+        "CRC does not itself correct errors"
+      ],
+      "relevantDocuments": ["eval-network-crc"]
+    },
+    {
+      "id": "A03",
+      "question": "Compare stacks and queues.",
+      "expectedFacts": [
+        "Stack follows LIFO",
+        "Queue follows FIFO",
+        "Push and pop are stack operations",
+        "Enqueue and dequeue are queue operations"
+      ],
+      "relevantDocuments": [
+        "eval-dsa-stack",
+        "eval-dsa-queue"
+      ]
+    },
+    {
+      "id": "A04",
+      "question": "Explain ACID database transactions.",
+      "expectedFacts": [
+        "Atomicity",
+        "Consistency",
+        "Isolation",
+        "Durability"
+      ],
+      "relevantDocuments": ["eval-db-acid"]
+    },
+    {
+      "id": "A05",
+      "question": "What happens when Java Thread.run is called directly?",
+      "expectedFacts": [
+        "Executes in the current thread",
+        "Does not start a new thread"
+      ],
+      "relevantDocuments": ["eval-java-thread"]
+    },
+    {
+      "id": "A06",
+      "question": "According to my lecture materials, explain quantum teleportation.",
+      "expectedFacts": [
+        "Available lecture materials do not contain sufficient information"
+      ],
+      "relevantDocuments": [],
+      "expectAbstention": true
+    }
+  ],
+  "agent": [
+    {
+      "id": "G01",
+      "question": "List my available lecture documents.",
+      "expectedTools": ["list_documents"]
+    },
+    {
+      "id": "G02",
+      "question": "Explain CRC using my uploaded lectures.",
+      "expectedTools": ["search_lectures"]
+    },
+    {
+      "id": "G03",
+      "question": "Show my recent study questions.",
+      "expectedTools": ["get_study_history"]
+    },
+    {
+      "id": "G04",
+      "question": "Create a 90-minute study plan for stacks, queues and JDBC.",
+      "expectedTools": ["create_study_plan"],
+      "expectedFacts": [
+        "90 minutes total",
+        "30 minutes for each topic"
+      ]
+    },
+    {
+      "id": "G05",
+      "question": "Generate five practice questions about Java threads using my lectures.",
+      "expectedTools": ["search_lectures"],
+      "expectedFacts": [
+        "Five relevant practice questions",
+        "Questions grounded in Java thread lecture content"
+      ]
+    }
+  ],
+  "memory": [
+    {
+      "id": "M01",
+      "turns": [
+        "My study session is called Project Atlas and I have 75 minutes available.",
+        "What is my study session called and how much time do I have?"
+      ],
+      "expectedFacts": [
+        "Project Atlas",
+        "75 minutes"
+      ]
+    },
+    {
+      "id": "M02",
+      "turns": [
+        "Explain stacks using my lecture materials.",
+        "Give me three practice questions about that same topic."
+      ],
+      "expectedFacts": [
+        "Three questions about stacks",
+        "Questions remain relevant to the previous topic"
+      ]
+    }
+  ]
+}
