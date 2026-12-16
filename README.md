@@ -4,7 +4,7 @@
 
 Built for students at Adama Science and Technology University (ASTU). Upload your course notes, ask for an explanation in plain language, and follow the source references back to the lecture material.
 
-[Open the live app](https://astu.samueldagne.me) · [Run it locally](#run-locally) · [How it works](#how-it-works)
+[Existing production app](https://astu.samueldagne.me) · [Run it locally](#run-locally) · [How it works](#how-it-works)
 
 ## From lecture notes to answers
 
@@ -127,19 +127,22 @@ Database integration tests must use a separately verified test database, never p
 
 ## Academic Evaluation
 
-The AI Agent implementation was evaluated on December 15,
-2026, using eight synthetic lecture documents and a
-separately verified test database.
+The AI Agent implementation completed isolated academic
+and security evaluation on December 16, 2026, using eight
+synthetic lecture documents and a dedicated evaluation database.
 
 | Evaluation | Result |
 |---|---|
-| Unit tests | 115/115 PASS |
+| Automated tests | 123/123 PASS |
 | RAG retrieval | 10/10 PASS |
 | Study Chat | 6/6 PASS |
 | AI Agent | 5/5 PASS |
 | Conversation memory | 2/2 PASS |
 | Security checks | 17/17 PASS |
 | Final academic regression | 23/23 PASS |
+| Preview acceptance milestones | 16/16 PASS |
+| ESLint | PASS |
+| Production build | PASS |
 
 | Metric | Result |
 |---|---:|
@@ -157,6 +160,9 @@ Production release verification remains pending.
 
 - [Academic Evaluation Report](docs/ACADEMIC_EVALUATION_REPORT.md)
 - [Release Checklist](docs/RELEASE_CHECKLIST.md)
+- [Isolated Evaluation Report](docs/ISOLATED_EVALUATION_REPORT.md)
+- [Preview Acceptance Report](docs/PREVIEW_ACCEPTANCE_REPORT.md)
+- [Project Completion Summary](docs/PROJECT_COMPLETION.md)
 
 The academic report includes evaluation methodology,
 performance results, reproducibility instructions,
@@ -185,7 +191,7 @@ Use [`.env.example`](.env.example) as a template and set these values in `.env.l
 | `BETTER_AUTH_SECRET` | A randomly generated secret, for example from `openssl rand -hex 32` |
 | `BETTER_AUTH_URL` | `http://localhost:3000` for local development |
 
-Run the authentication migration **first**. The lecture ownership migration depends on the user table.
+The database must be initialized before starting the application. Authentication tables must precede the lecture ownership migration. The current migration runners are restricted to the approved isolated evaluation database. Generic fresh-database setup requires a separately reviewed migration procedure.
 
 ```bash
 # Historical migration commands.
@@ -195,7 +201,7 @@ Run the authentication migration **first**. The lecture ownership migration depe
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000) and register a student account. These instructions are for a clean database. If you’re upgrading an older database with existing lecture chunks, review [the ownership migration](db/002_document_ownership.sql) and plan how to assign owners before applying it.
+Open [localhost:3000](http://localhost:3000) and register a student account. These startup instructions assume the required schema has already been initialized. If you’re upgrading an older database with existing lecture chunks, review [the ownership migration](db/002_document_ownership.sql) and plan how to assign owners before applying it.
 
 ## Checks and deployment
 
@@ -205,7 +211,7 @@ npm test
 npm run build
 ```
 
-For Vercel, configure the server-side environment variables and set `BETTER_AUTH_URL` to the public HTTPS origin. Apply any pending migrations against the intended database separately from the Vercel build. For an end-to-end check, sign in as a test student, upload a small sample PDF, ask a question the PDF answers, and confirm the source references and saved history. Use a sample you’re allowed to share: Gemini processes the uploaded text during indexing and receives relevant excerpts when answering a question.
+For Vercel, configure the server-side environment variables and set `BETTER_AUTH_URL` to the public HTTPS origin. Do not apply production migrations until the release gates in the release checklist have been approved. For an end-to-end check, sign in as a test student, upload a small sample PDF, ask a question the PDF answers, and confirm the source references and saved history. Use a sample you’re allowed to share: Gemini processes the uploaded text during indexing and receives relevant excerpts when answering a question.
 
 **Upload limits:** Use PDFs with selectable text. The app does not perform OCR on scanned pages. By default, each PDF is limited to 4 MiB and 200 chunks; split larger documents before uploading.
 
@@ -250,3 +256,19 @@ approved evaluation database.
 
 Production migration and deployment authorization
 remain pending. See `docs/RELEASE_CHECKLIST.md`.
+
+
+## Project Completion Status
+
+The AI Agent release candidate has completed functional,
+academic, isolated security and preview acceptance testing.
+
+It is suitable for a controlled academic demonstration
+using synthetic lecture materials.
+
+The existing production application does not yet include
+this release candidate. Production migration and deployment
+remain subject to the release checklist.
+
+See [Project Completion Summary](docs/PROJECT_COMPLETION.md)
+for verified results and outstanding limitations.
